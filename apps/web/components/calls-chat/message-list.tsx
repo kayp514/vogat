@@ -8,8 +8,8 @@ import { MessageSquare, Loader2 } from "lucide-react";
 import type {
   ChatMessage,
   MessageStatus,
-} from "@tern-secure/chat/nextjs";
-import { useChat } from "@tern-secure/chat/nextjs";
+} from "@/lib/calls-chat/legacy-chat";
+import { useChat } from "@/lib/calls-chat/legacy-chat";
 import type { User } from "@/lib/calls-chat/user";
 import {
   ClockIcon,

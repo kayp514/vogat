@@ -3,7 +3,7 @@
 import type { User } from "@/lib/calls-chat/user";
 import { useState, useEffect } from "react";
 import { useContactSearch } from "@/hooks/use-contact-search";
-import { useChat } from "@tern-secure/chat/nextjs";
+import { useChat } from "@/lib/calls-chat/legacy-chat";
 import { Search, Plus, MessageSquare, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

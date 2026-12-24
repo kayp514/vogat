@@ -1,8 +1,5 @@
 export { ChatProvider } from './chat-provider'
-export {
-  useChat,
-  type ChatCtxState,
-  type ChatCtxActions,
-  type ChatCtxValue,
-  type ChatEventHandlers,
-} from './chat-context'
+export { useRooms, type UseRooms } from './use-rooms'
+export { useRoom, type UseRoom, type UseRoomOptions } from './use-room'
+export { useCreateRoom, type UseCreateRoom } from './use-create-room'
+export { ChatError } from '../../core/requests'

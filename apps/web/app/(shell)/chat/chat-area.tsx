@@ -3,7 +3,7 @@
 import { ChatHeader } from "@/components/calls-chat/chat-header";
 import { MessageList } from "@/components/calls-chat/message-list";
 import type { User } from "@/lib/calls-chat/user";
-import { useChat } from "@tern-secure/chat/nextjs";
+import { useChat } from "@/lib/calls-chat/legacy-chat";
 import { useRealtimeClient } from "@tern-secure/realtime/nextjs";
 import { MessageInput } from "@/components/calls-chat/message-input";
 import { fetcher } from "@/lib/calls-chat/fetcher";

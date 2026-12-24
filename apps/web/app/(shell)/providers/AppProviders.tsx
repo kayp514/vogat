@@ -54,7 +54,7 @@ export function AppProviders({
           fallback={realtimeFallback}
           onEvent={showRealtimeEvent}
         >
-          <ChatProvider clientMetaData={userData}>
+          <ChatProvider>
             <QueryProvider>{children}</QueryProvider>
           </ChatProvider>
           <Toaster position="top-center" />

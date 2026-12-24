@@ -1,12 +1,8 @@
 import { formatDistanceToNow } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { User } from "@/app/(shell)/type";
-import type {
-  UserStatus,
-  ChatMessage,
-} from "@tern-secure/chat/nextjs";
-import { usePresence } from "@tern-secure/realtime/nextjs";
-import { useChat } from "@tern-secure/chat/nextjs";
+import { usePresence, type UserStatus } from "@tern-secure/realtime/nextjs";
+import { useChat, type ChatMessage } from "@/lib/calls-chat/legacy-chat";
 import { Button } from "@/components/ui/button";
 import {
   Users,

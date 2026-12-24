@@ -1,0 +1,28 @@
+{
+  "name": "@vogat/chat-playground",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "playground": "next dev -H localhost -p 3100",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tern-secure/chat": "workspace:*",
+    "@tern-secure/realtime": "workspace:*",
+    "next": "16.1.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.1",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": "26.x"
+  }
+}

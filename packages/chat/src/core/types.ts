@@ -1,122 +1,98 @@
 /**
- * Chat protocol types for the current one-to-one chat events (`chat:*`).
- * They follow the new server schema once VGT-120 lands.
- * Presence types come from @tern-secure/realtime.
+ * The objects of the realtime server's chat API. Contract:
+ * https://github.com/TernSecure/realtime-server/blob/main/docs/chat-api.md
+ *
+ * Times are ISO 8601 strings in UTC.
  */
-import type { Presence, PresenceUpdate, UserStatus } from "@tern-secure/realtime/nextjs";
+export interface Member {
+  userId: string
+  /** `external`: someone who can't sign in, such as a phone number. */
+  kind: 'user' | 'external'
+  role: 'owner' | 'member'
+  name?: string
+  avatar?: string
+  externalRef: string | null
+  joinedAt: string
+  /** Not null: no longer a member. */
+  leftAt: string | null
+  /** They have read every message up to this time. */
+  lastReadAt: string | null
+  lastDeliveredAt: string | null
+}
 
-export type { Presence, PresenceUpdate, UserStatus };
-
-
-
-export type ChatStatus = 'sent' | 'delivered' | 'read'
-export type MessageType = 'text' | 'image' | 'file'
-export type MessageStatus = 'pending' | 'delivered' | 'sent' | 'received' | 'error'
-export type NotificationType = 'info' | 'success' | 'warning' | 'error'
-
-
-
-
-export interface Notification {
+export interface Room {
   id: string
-  type: NotificationType
-  message: string
-  timestamp: string
-  data?: Record<string, unknown>
+  type: 'direct' | 'group'
+  /** `internal` unless the app's backend chose another name, such as `sms`. */
+  channel: string
+  title: string | null
+  metadata: Record<string, unknown> | null
+  createdBy: string | null
+  createdAt: string
+  lastMessageAt: string | null
+  /** Includes people who left, so that their old messages can show a name. */
+  members: Member[]
 }
 
-
-export interface ClientAdditionalData {
-  name?: string | null
-  email?: string | null
-  avatar?: string | null
+/** A room as the signed-in user sees it. */
+export interface MyRoom extends Room {
+  favorite: boolean
+  unreadCount: number
+  lastMessage: Message | null
 }
 
-
-export interface StatusUpdate {
-  userId: string;
-  status: UserStatus;
-  timestamp: number;
+export interface Message {
+  id: string
+  roomId: string
+  /** Null for a system message. */
+  senderId: string | null
+  /** `file` is reserved: files can't be sent yet. */
+  kind: 'text' | 'file' | 'system'
+  /** Empty when the message was deleted. */
+  body: string
+  metadata: Record<string, unknown> | null
+  createdAt: string
+  editedAt: string | null
+  deletedAt: string | null
 }
 
-export interface ServerToClientEvents {
-  statusUpdate: (update: StatusUpdate) => void;
-  userConnected: (userId: string) => void;
-  userDisconnected: (userId: string) => void;
+export type ServerErrorCode = 'invalid_request' | 'not_found' | 'forbidden' | 'rate_limited' | 'server_error'
+
+/**
+ * `not_connected`: the request was not sent, or the connection dropped before the reply.
+ * `timeout`: no reply came. After either, the server may still have done it.
+ */
+export type ChatErrorCode = ServerErrorCode | 'not_connected' | 'timeout'
+
+/** A message of this user that the server has not confirmed yet. */
+export interface PendingMessage {
+  clientMessageId: string
+  roomId: string
+  body: string
+  createdAt: string
+  /** `sending` also while waiting for the connection. `failed`: call `retry` or `discard`. */
+  status: 'sending' | 'failed'
+  error: ChatErrorCode | null
 }
 
-export interface ClientToServerEvents {
-  'chat:private': (
-    data: { targetId: string; message: string; metaData?: ClientMetaData; toData?: ClientMetaData },
-    callback?: (response: { success: boolean; messageId?: string; error?: string }) => void
-  ) => void;
-  'chat:profile_update': (data: ClientAdditionalData) => void;
-  //'chat:confirm_receipt': (data: { messageId: string }, callback?: (response: { received: boolean }) => void) => void;
+export type LoadStatus = 'loading' | 'ready' | 'error'
 
-  'chat:status': (data: { messageId: string; status: string; fromId?: string }, callback?: (response: { received: boolean }) => void) => void;
-  'chat:subscribe_status': () => void;
-  'chat:unsubscribe_status': () => void;
-  'chat:messages': (options: { requestId: string; roomId: string; limit?: number; before?: string; after?: string }, callback?: (response: { success: boolean; messages?: ChatMessage[]; error?: string }) => void) => void;
-  'chat:conversations': (options: { requestId: string; limit?: number; offset?: number }, callback?: (response: { success: boolean; conversations?: any[]; hasMore?: boolean; error?: string }) => void) => void;
-
-  'contact:list': (options?: { requestId?: string; limit?: number; offset?: number }, callback?: (response: { success: boolean; contacts?: Contact[]; error?: string }) => void) => void;
-
-  'presence:update': (presence: Presence) => void;
-
-  'client:publicKey': (publicKey: string) => void;
-  'encrypted': (data: { event: string; data: string }) => void;
-
-  'binary': (data: ArrayBuffer, isEncrypted: boolean) => void;
+/** The requests of the contract that have a reply: payload and `data`. */
+export interface ChatRequests {
+  'room:open': [{ userId: string }, { room: MyRoom }]
+  'room:create': [{ userIds: string[]; title?: string }, { room: MyRoom }]
+  'room:list': [{ limit?: number; cursor?: string }, { rooms: MyRoom[]; nextCursor: string | null }]
+  'room:add': [{ roomId: string; userIds: string[] }, { room: MyRoom }]
+  'room:remove': [{ roomId: string; userId: string }, { room: MyRoom }]
+  'room:leave': [{ roomId: string }, object]
+  'room:favorite': [{ roomId: string; favorite: boolean }, object]
+  'room:read': [{ roomId: string; messageId: string }, { unreadCount: number }]
+  'room:delivered': [{ roomId: string; messageId: string }, object]
+  'message:list': [
+    { roomId: string; limit?: number; before?: string; after?: string },
+    { messages: Message[]; hasMore: boolean },
+  ]
+  'message:send': [{ roomId: string; body: string; clientMessageId?: string }, { message: Message }]
+  'message:edit': [{ messageId: string; body: string }, { message: Message }]
+  'message:delete': [{ messageId: string }, { message: Message }]
 }
-
-export interface InterServerEvents {
-  ping: () => void
-}
-
-
-
-export interface ClientMetaData {
-  uid: string | undefined
-  name?: string | null
-  email?: string | null
-  avatar?: string | null
-}
-
-
-export interface ChatMessage {
-  messageId: string;
-  roomId: string;
-  message: string;
-  fromId: string;
-  toId: string;
-  timestamp: string;
-  metaData?: ClientMetaData;
-  toData?: ClientMetaData;
-}
-
-export interface ConversationData {
-  roomId: string;
-  otherUserId: string;
-  lastMessage: ChatMessage;
-  unreadCount: number;
-  lastActivity: number;
-  isExternal?: boolean;
-  isFavorite?: boolean;
-}
-
-export interface ChatError {
-  messageId?: string;
-  error: string;
-}
-
-
-export interface Contact {
-  uid: string;
-  name: string | null;
-  email: string;
-  avatar: string | null;
-  phoneNumber: string | null;
-  tenantId?: string;
-  addedAt?: Date;
-}
-

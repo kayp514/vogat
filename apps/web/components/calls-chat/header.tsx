@@ -40,7 +40,7 @@ import { usePresence } from "@tern-secure/realtime/nextjs";
 import type {
   PresenceUpdate,
   UserStatus,
-} from "@tern-secure/chat/nextjs";
+} from "@tern-secure/realtime/nextjs";
 import { useAuth } from "@tern-secure/nextjs";
 import { clearNextSessionCookie } from "@/app/actions";
 import { authHandlerOptions } from "@/lib/auth";
