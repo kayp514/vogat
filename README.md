@@ -12,7 +12,8 @@ Repository: [kayp514/vogat](https://github.com/kayp514/vogat). It was named `vgt
 vogat/
 ├── apps/
 │   ├── web/               customer app: <org>.app.ternsecure.com, FreeSWITCH config routes
-│   └── auth/              auth app: auth.app.ternsecure.com, no database access
+│   ├── auth/              auth app: auth.app.ternsecure.com, no database access
+│   └── chat-playground/   test page for @tern-secure/chat, development only, never deployed
 ├── packages/
 │   ├── db/                @vogat/db: Prisma schema, migrations, seed, client
 │   └── voice/             @tern-secure/voice: softphone (sip.js) core and Next.js provider
@@ -24,8 +25,10 @@ vogat/
 | --- | --- | --- |
 | `apps/web` | `@vogat/web` | [Customer app](apps/web/README.md) |
 | `apps/auth` | `auth` | [Auth app](apps/auth/README.md) |
+| `apps/chat-playground` | `@vogat/chat-playground` | [Chat playground](apps/chat-playground/README.md) |
 | `packages/db` | `@vogat/db` | [Database package](packages/db/README.md) |
 | `packages/voice` | `@tern-secure/voice` | [Voice package](packages/voice/README.md) |
+| `packages/chat` | `@tern-secure/chat` | [Chat package](packages/chat/README.md) |
 
 ## How the apps fit together
 
