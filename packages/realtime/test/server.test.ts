@@ -28,6 +28,18 @@ describe('createRealtimeTokenHandler', () => {
   })
 
   it.each([
+    ['sends a profile as it is', { name: 'Ann', avatar: 'https://a.example/1.png' }, { name: 'Ann', avatar: 'https://a.example/1.png' }],
+    ['shortens a long name', { name: 'n'.repeat(201) }, { name: 'n'.repeat(200) }],
+    ['leaves out a long avatar', { name: 'Ann', avatar: `https://${'a'.repeat(2_048)}` }, { name: 'Ann' }],
+    ['sends no profile when there is none', undefined, undefined],
+  ])('%s', async (_name, profile, sent) => {
+    fetchMock.mockResolvedValue(Response.json({ token: 't', expiresAt: 'e' }))
+    const response = await handler({ getIdentity: async () => ({ status: 'allowed', userId: 'u1', profile }) })()
+    expect(response.status).toBe(200)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).profile).toEqual(sent)
+  })
+
+  it.each([
     [400, 502],
     [401, 502],
     [413, 502],
