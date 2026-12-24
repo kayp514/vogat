@@ -17,7 +17,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(console, "error").mockImplementation(() => {});
-  auth.mockResolvedValue({ userId: "user-1" });
+  auth.mockResolvedValue({
+    userId: "user-1",
+    sessionClaims: { name: "Ann Lee", picture: "https://img.example/ann.png", email: "ann@acme.example" },
+  });
   getCurrentOrg.mockResolvedValue({ id: "org-1", firebaseTenantId: "tenant-1" });
   findUnique.mockResolvedValue({ status: "active" });
   fetchMock.mockImplementation(async () => Response.json(issued));
@@ -35,7 +38,17 @@ describe("POST /api/ternsecure-realtime/token", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("https://rt.example/v1/tokens");
     expect(init.headers.Authorization).toBe("Bearer app-secret");
-    expect(JSON.parse(init.body)).toEqual({ userId: "user-1", tenantId: "tenant-1" });
+    expect(JSON.parse(init.body)).toEqual({
+      userId: "user-1",
+      tenantId: "tenant-1",
+      profile: { name: "Ann Lee", avatar: "https://img.example/ann.png" },
+    });
+  });
+
+  it("uses the start of the email when the session has no name or photo", async () => {
+    auth.mockResolvedValue({ userId: "user-1", sessionClaims: { email: "ann@acme.example" } });
+    expect((await POST()).status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).profile).toEqual({ name: "ann" });
   });
 
   it("answers 401 when signed out, without a database lookup", async () => {
