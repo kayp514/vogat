@@ -1,12 +1,13 @@
 "use client"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react"
 import { useRealtimeStatus } from "@tern-secure/realtime/nextjs"
 
 export function ConnectionProgress() {
-  const { connectionState, authError, keyExchangeError } = useRealtimeStatus()
+  const { connectionState, authError, reAuthenticate } = useRealtimeStatus()
 
   // Calculate progress percentage based on connection state
   const getProgressPercentage = () => {
@@ -14,8 +15,6 @@ export function ConnectionProgress() {
       case "idle":
         return 0
       case "authenticating":
-        return 25
-      case "exchanging_keys":
         return 50
       case "ready_for_socket":
         return 100
@@ -28,17 +27,10 @@ export function ConnectionProgress() {
 
   // Get status for each step
   const getAuthStatus = () => {
-    if (connectionState === "error" && authError) return "error"
-    if (["authenticating", "exchanging_keys", "ready_for_socket"].includes(connectionState)) return "complete"
+    if (connectionState === "error") return "error"
+    if (connectionState === "ready_for_socket") return "complete"
     if (connectionState === "idle") return "pending"
     return "in_progress"
-  }
-
-  const getKeyExchangeStatus = () => {
-    if (connectionState === "error" && keyExchangeError) return "error"
-    if (["exchanging_keys", "ready_for_socket"].includes(connectionState)) return "in_progress"
-    if (connectionState === "ready_for_socket") return "complete"
-    return "pending"
   }
 
   const getConnectionStatus = () => {
@@ -88,22 +80,6 @@ export function ConnectionProgress() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <StatusIcon status={getKeyExchangeStatus()} />
-              <span>Key Exchange</span>
-            </div>
-            <span className="text-sm text-muted-foreground">
-              {getKeyExchangeStatus() === "complete"
-                ? "Complete"
-                : getKeyExchangeStatus() === "error"
-                  ? "Failed"
-                  : getKeyExchangeStatus() === "in_progress"
-                    ? "In progress"
-                    : "Pending"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
               <StatusIcon status={getConnectionStatus()} />
               <span>WebSocket Connection</span>
             </div>
@@ -113,20 +89,24 @@ export function ConnectionProgress() {
           </div>
         </div>
 
-        {(authError || keyExchangeError) && (
+        {authError && (
           <Alert variant="destructive" className="mt-4">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{authError || keyExchangeError}</AlertDescription>
+            <AlertDescription>{authError}</AlertDescription>
           </Alert>
         )}
       </CardContent>
       <CardFooter className="text-sm text-muted-foreground">
-        {connectionState === "ready_for_socket"
-          ? "Connection established successfully!"
-          : connectionState === "error"
-            ? "Connection failed. Please try again."
-            : "Please wait while we establish a secure connection..."}
+        {connectionState === "ready_for_socket" ? (
+          "Connection established successfully!"
+        ) : connectionState === "error" ? (
+          <Button variant="outline" onClick={reAuthenticate}>
+            Try Again
+          </Button>
+        ) : (
+          "Please wait while we establish a secure connection…"
+        )}
       </CardFooter>
     </Card>
   )

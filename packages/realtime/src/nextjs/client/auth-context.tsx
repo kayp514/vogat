@@ -5,25 +5,21 @@ import type { ConnectionState } from "../../core/types"
 
 export interface RealtimeStatus {
   connectionState: ConnectionState
-  sessionId: string | null
   authError: string | null
-  keyExchangeError: string | null
-  /** Drops the session and keys and runs auth and key exchange again. */
-  reAuthenticate: () => Promise<void>
+  /** Drops the connection and connects again with a new token. */
+  reAuthenticate: () => void
 }
 
 const initialStatus: RealtimeStatus = {
   connectionState: 'idle',
-  sessionId: null,
   authError: null,
-  keyExchangeError: null,
-  reAuthenticate: async () => {},
+  reAuthenticate: () => {},
 }
 
 export const RealtimeStatusCtx = createContext<RealtimeStatus>(initialStatus)
 RealtimeStatusCtx.displayName = "RealtimeStatusContext"
 
-/** Auth and key-exchange progress. Usable inside and outside the connected tree. */
+/** Sign-in progress. Usable in the provider's `fallback` and in its children. */
 export function useRealtimeStatus(): RealtimeStatus {
   return useContext(RealtimeStatusCtx)
 }

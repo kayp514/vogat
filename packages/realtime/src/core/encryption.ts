@@ -5,20 +5,34 @@ import { encodeBase64, decodeBase64, encodeUTF8, decodeUTF8 } from 'tweetnacl-ut
  * NaCl box encryption between this client and the realtime server.
  *
  * Keys live in module memory only, never in localStorage or sessionStorage
- * (VGT-112). A page reload starts a new session and a new key exchange.
+ * (VGT-112). The server's key arrives in the `session` event of each connection.
  */
 
 let clientKeyPair: ReturnType<typeof box.keyPair> | null = null;
 let serverPublicKey: Uint8Array | null = null;
 
-/** Creates this session's client key pair and returns the public key (base64). */
+/** Creates the client key pair and returns the public key (base64). */
 export const generateKeyPair = (): string => {
   clientKeyPair = box.keyPair();
   return encodeBase64(clientKeyPair.publicKey);
 };
 
-export const setServerPublicKey = (publicKeyBase64: string) => {
-  serverPublicKey = decodeBase64(publicKeyBase64);
+/** Returns false when the value is not a NaCl box public key. */
+export const setServerPublicKey = (publicKeyBase64: unknown): boolean => {
+  serverPublicKey = null;
+  if (typeof publicKeyBase64 !== 'string') return false;
+  try {
+    const key = decodeBase64(publicKeyBase64);
+    if (key.length !== box.publicKeyLength) return false;
+    serverPublicKey = key;
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const clearServerPublicKey = () => {
+  serverPublicKey = null;
 };
 
 export const clearKeys = () => {

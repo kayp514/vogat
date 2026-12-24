@@ -1,55 +1,56 @@
-import { describe, it, expect, vi } from 'vitest'
-import { createRealtimeAuthHandlers } from '../src/nextjs/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRealtimeTokenHandler, type RealtimeTokenHandlerOptions } from '../src/nextjs/server'
 
-const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
-const post = (body: unknown) =>
-  new Request('https://app.example/api/ternsecure-realtime/x', { method: 'POST', body: JSON.stringify(body) })
+const fetchMock = vi.fn()
+const logged = vi.fn()
 
-function setup(userId: string | null, fetchImpl = vi.fn(async () => ok({ sessionId: 's1', serverPublicKey: 'pk' }))) {
-  const handlers = createRealtimeAuthHandlers({
+const handler = (options: Partial<RealtimeTokenHandlerOptions> = {}) =>
+  createRealtimeTokenHandler({
     serverUrl: 'https://rt.example',
-    apiKey: 'secret',
-    getUserId: async () => userId,
-    fetch: fetchImpl as unknown as typeof fetch,
-  })
-  return { ...handlers, fetchImpl }
-}
-
-describe('createRealtimeAuthHandlers', () => {
-  it('refuses both routes without a signed-in user', async () => {
-    const { auth, keys, fetchImpl } = setup(null)
-    expect((await auth(post({}))).status).toBe(401)
-    expect((await keys(post({ sessionId: 's', clientPublicKey: 'k' }))).status).toBe(401)
-    expect(fetchImpl).not.toHaveBeenCalled()
+    appSecret: 'app-secret',
+    getIdentity: async () => ({ status: 'allowed', userId: 'u1' }),
+    ...options,
   })
 
-  it('uses the session user as clientId and adds the API key on the server', async () => {
-    const { auth, fetchImpl } = setup('user-1')
-    const response = await auth(post({ clientId: 'someone-else', apiKey: 'from-browser' }))
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.spyOn(console, 'error').mockImplementation(logged)
+})
 
+describe('createRealtimeTokenHandler', () => {
+  it('returns only the token and its expiry, uncached', async () => {
+    fetchMock.mockResolvedValue(Response.json({ token: 't', expiresAt: 'e', extra: 'app-secret' }))
+    const response = await handler()()
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ sessionId: 's1', serverPublicKey: 'pk' })
-    expect(fetchImpl).toHaveBeenCalledWith('https://rt.example/api/auth', expect.objectContaining({
-      body: JSON.stringify({ clientId: 'user-1', apiKey: 'secret' }),
-    }))
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual({ token: 't', expiresAt: 'e' })
   })
 
-  it('forwards the key exchange and validates its body', async () => {
-    const { keys, fetchImpl } = setup('user-1', vi.fn(async () => ok({ success: true })))
-    expect((await keys(post({ sessionId: 's1' }))).status).toBe(400)
-
-    const response = await keys(post({ sessionId: 's1', clientPublicKey: 'cpk' }))
-    expect(response.status).toBe(200)
-    expect(fetchImpl).toHaveBeenCalledWith('https://rt.example/api/auth/keys', expect.objectContaining({
-      body: JSON.stringify({ sessionId: 's1', clientPublicKey: 'cpk' }),
-    }))
+  it.each([
+    [400, 502],
+    [401, 502],
+    [413, 502],
+    [429, 503],
+    [503, 503],
+  ])('maps %i from the realtime server to %i', async (upstream, expected) => {
+    fetchMock.mockResolvedValue(new Response('details', { status: upstream }))
+    const response = await handler()()
+    expect(response.status).toBe(expected)
+    expect(await response.text()).not.toContain('details')
   })
 
-  it('answers 500 when the realtime server fails or is not configured', async () => {
-    const { auth } = setup('user-1', vi.fn(async () => new Response('', { status: 401 })))
-    expect((await auth(post({}))).status).toBe(500)
+  it('answers 503 when the server is unreachable or sends something else, and logs no secret', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('app-secret'))
+    expect((await handler()()).status).toBe(503)
+    fetchMock.mockResolvedValueOnce(Response.json({}))
+    expect((await handler()()).status).toBe(503)
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('app-secret')
+  })
 
-    const unconfigured = createRealtimeAuthHandlers({ serverUrl: undefined, apiKey: undefined, getUserId: async () => 'u' })
-    expect((await unconfigured.auth(post({}))).status).toBe(500)
+  it('answers 500 when it is not configured', async () => {
+    expect((await handler({ appSecret: undefined })()).status).toBe(500)
+    expect((await handler({ serverUrl: undefined })()).status).toBe(500)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

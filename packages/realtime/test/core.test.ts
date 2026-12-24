@@ -36,6 +36,14 @@ describe('encryption', () => {
     expect(encryptForServer('x')).toBeNull()
   })
 
+  it('refuses a server key that is not a public key', () => {
+    generateKeyPair()
+    for (const key of [undefined, '', 'not base64!', encodeBase64(new Uint8Array(8))]) {
+      expect(setServerPublicKey(key)).toBe(false)
+      expect(isEncryptionReady()).toBe(false)
+    }
+  })
+
   it('round-trips with the server key pair', () => {
     const clientPublic = decodeBase64(generateKeyPair())
     setServerPublicKey(encodeBase64(server.publicKey))
@@ -62,11 +70,9 @@ describe('encryption', () => {
 })
 
 describe('createRealtimeSocket', () => {
-  it('sends only the session ID in the handshake and does not auto-connect', () => {
-    createRealtimeSocket('wss://rt.example', 'sess-1')
-    expect(io).toHaveBeenCalledWith(
-      'wss://rt.example',
-      expect.objectContaining({ autoConnect: false, auth: { sessionId: 'sess-1' } })
-    )
+  it('asks for the token on every connect and does not auto-connect', () => {
+    const auth = vi.fn()
+    createRealtimeSocket('wss://rt.example', auth)
+    expect(io).toHaveBeenCalledWith('wss://rt.example', expect.objectContaining({ autoConnect: false, auth }))
   })
 })

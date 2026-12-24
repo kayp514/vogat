@@ -5,17 +5,10 @@ import type { RealtimeEvent } from "@tern-secure/realtime/nextjs";
 export function showRealtimeEvent(event: RealtimeEvent) {
   switch (event.type) {
     case "connected":
-      if (event.recovered) {
-        toast.success("Connection Recovered", {
-          description: "Connection restored with all missed events synchronized.",
-          duration: 3000,
-        });
-      } else {
-        toast.success("Connected", {
-          description: "Socket connection established successfully.",
-          duration: 3000,
-        });
-      }
+      toast.success("Connected", {
+        description: "Socket connection established successfully.",
+        duration: 3000,
+      });
       break;
     case "reconnecting":
       if (event.attempt === 1 || event.attempt % 3 === 0) {
@@ -26,18 +19,9 @@ export function showRealtimeEvent(event: RealtimeEvent) {
       }
       break;
     case "reconnected":
-      if (event.attempt > 1) {
-        toast.success("Reconnected", {
-          description: `Connection restored after ${event.attempt} attempts.`,
-          duration: 3000,
-        });
-      }
-      break;
-    case "reconnect_failed":
-      toast.error("Connection Lost", {
-        description: "Unable to connect. Check your connection or try refreshing.",
-        duration: Infinity,
-        action: { label: "Retry", onClick: event.retry },
+      toast.success("Reconnected", {
+        description: "Connection restored.",
+        duration: 3000,
       });
       break;
     case "disconnected":
@@ -48,14 +32,12 @@ export function showRealtimeEvent(event: RealtimeEvent) {
         });
       }
       break;
-    case "session_expired":
-      toast.error("Session Expired", {
-        description: "Reconnecting with new session...",
-        duration: 5000,
-      });
-      break;
     case "error":
-      toast.error(event.title, { description: event.description, duration: 5000 });
+      toast.error(event.title, {
+        description: event.description,
+        duration: Infinity,
+        action: { label: "Retry", onClick: event.retry },
+      });
       break;
   }
 }
