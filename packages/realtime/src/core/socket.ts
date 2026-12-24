@@ -7,18 +7,23 @@ const SOCKET_OPTIONS = {
   timeout: 60000,
 } as const
 
+/** What the client sends when it connects: the token and its half of the message encryption. */
+export interface Handshake {
+  token: string
+  clientPublicKey: string
+}
+
 /**
  * Creates the socket.io client for the realtime server, unconnected (call
- * `connect()`). The handshake carries
- * only the session ID from the auth route; the API key never reaches the browser.
+ * `connect()`). socket.io calls `auth` on every connect and reconnect.
  */
-export function createRealtimeSocket(url: string, sessionId: string): Socket {
+export function createRealtimeSocket(url: string, auth: (send: (handshake: Handshake) => void) => void): Socket {
   return io(url, {
     transports: ['websocket'],
     reconnection: true,
     autoConnect: false,
     ...SOCKET_OPTIONS,
-    auth: { sessionId },
+    auth,
   })
 }
 

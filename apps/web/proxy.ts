@@ -13,6 +13,10 @@ const publicPaths = createRouteMatcher([
     "/__/firebase/(.*)",
 ]);
 
+// Checks the session itself, so that a signed-out client gets a 401.
+// `auth.protect` would redirect it to the sign-in page.
+const answersSignedOut = createRouteMatcher(["/api/ternsecure-realtime/token"]);
+
 // Sign-in and sign-up live on the auth app (VGT-21); these paths only redirect there.
 const authPages = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
 
@@ -66,7 +70,7 @@ export default ternSecureProxy(async (auth, request) => {
         }
     }
 
-    if (!publicPaths(request)) {
+    if (!publicPaths(request) && !answersSignedOut(request)) {
         await auth.protect();
     }
 

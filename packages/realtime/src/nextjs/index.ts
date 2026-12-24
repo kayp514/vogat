@@ -5,6 +5,5 @@ export type {
   PresenceUpdate,
   RealtimeEvent,
   RealtimeEventHandler,
-  RealtimeSession,
   UserStatus,
 } from '../core/types'

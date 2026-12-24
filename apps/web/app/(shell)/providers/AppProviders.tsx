@@ -12,7 +12,7 @@ import { showRealtimeEvent } from "@/lib/realtime-events";
 import { ConnectionProgress } from "@/components/calls-chat/connection-status";
 import { Toaster } from "@/components/ui/sonner";
 
-/** Public socket URL. The realtime API key stays in the auth route (VGT-118). */
+/** Public socket URL. The app secret stays in the token route (VGT-130). */
 const REALTIME_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? "";
 
 const realtimeFallback = (
