@@ -8,3 +8,11 @@ export async function isActiveMember(domainId: string, firebaseUid: string): Pro
   });
   return row?.status === "active";
 }
+
+/** The user's `pbx_users` row in the organization when it is active, otherwise null. */
+export function getActiveMember(domainId: string, firebaseUid: string) {
+  return prisma.pbx_users.findFirst({
+    where: { domainId, firebaseUid, status: "active" },
+    select: { id: true, userType: true },
+  });
+}

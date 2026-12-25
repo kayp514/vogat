@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Users } from "lucide-react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NewMessageDialog } from "@/components/calls-chat/new-message-dialog";
 import { ConversationFilter, type FilterOptions } from "@/components/calls-chat/chat-filters";
@@ -32,15 +32,22 @@ export function ConversationHeader({
         </div>
       </div>
 
-      {/* Tabs. Contacts comes back with VGT-101. */}
+      {/* Tabs */}
       <div className="bg-background sticky top-[57px] z-10">
-        <TabsList className="w-full rounded-none border-b p-0 h-12 grid grid-cols-1 gap-0">
+        <TabsList className="w-full rounded-none border-b p-0 h-12 grid grid-cols-2 gap-0">
           <TabsTrigger
             value="chats"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none flex items-center justify-center gap-2 transition-all h-full"
           >
             <MessageSquare className="h-4 w-4" />
             <span className="font-medium">Chats</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="contacts"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none flex items-center justify-center gap-2 transition-all h-full"
+          >
+            <Users className="h-4 w-4" />
+            <span className="font-medium">Contacts</span>
           </TabsTrigger>
         </TabsList>
       </div>

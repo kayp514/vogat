@@ -29,7 +29,7 @@ type ConversationFiltersProps = {
   unreadCount: number;
 };
 
-type ContactFilter = "all" | "requests" | "favorites";
+type ContactFilter = "all" | "members" | "shared" | "personal";
 
 export const ConversationFilter = ({
   filterOptions,
@@ -120,45 +120,34 @@ const ConversationFilters = ({
   </div>
 );
 
+const contactFilters: { value: ContactFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "members", label: "Members" },
+  { value: "shared", label: "Shared" },
+  { value: "personal", label: "Personal" },
+];
+
 const ContactFilters = ({
   activeFilter,
   setActiveFilter,
-  totalCount,
-  requestsCount,
 }: {
   activeFilter: ContactFilter;
   setActiveFilter: (filter: ContactFilter) => void;
-  totalCount: number;
-  requestsCount: number;
 }) => (
   <div className="bg-background/80 backdrop-blur-xs border-b px-2 py-2 z-10">
-    <div className="flex space-x-1 rounded-lg bg-muted/50 p-1">
-      <Button
-        variant={activeFilter === "all" ? "default" : "ghost"}
-        size="sm"
-        className="flex-1 text-xs h-8"
-        onClick={() => setActiveFilter("all")}
-      >
-        {totalCount > 0 && (
-          <Badge variant="secondary" className="mr-1.5 h-5 px-1.5">
-            {totalCount > 99 ? "99+" : totalCount}
-          </Badge>
-        )}
-        All
-      </Button>
-      <Button
-        variant={activeFilter === "requests" ? "default" : "ghost"}
-        size="sm"
-        className="flex-1 text-xs h-8"
-        onClick={() => setActiveFilter("requests")}
-      >
-        {requestsCount > 0 && (
-          <Badge variant="destructive" className="mr-1.5 h-5 px-1.5">
-            {requestsCount > 99 ? "99+" : requestsCount}
-          </Badge>
-        )}
-        Requests
-      </Button>
+    <div className="flex gap-1 rounded-lg bg-muted/50 p-1">
+      {contactFilters.map(({ value, label }) => (
+        <Button
+          key={value}
+          variant={activeFilter === value ? "default" : "ghost"}
+          size="sm"
+          className="flex-1 text-xs h-8 px-2"
+          aria-pressed={activeFilter === value}
+          onClick={() => setActiveFilter(value)}
+        >
+          {label}
+        </Button>
+      ))}
     </div>
   </div>
 );
