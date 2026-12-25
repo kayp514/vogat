@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Bell, MessageCircle, Phone, Settings2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CHAT_ENABLED } from "@/lib/flags";
 import { ADMIN_HOME } from "@/lib/navigation";
 import { tabFromParam, type ShellTab } from "@/components/calls-chat/shell-tabs";
 import { Separator } from "@/components/ui/separator";
@@ -74,7 +73,7 @@ function RailLink({ item }: { item: RailItem }) {
 }
 
 const tabs: { id: ShellTab; name: string; icon: LucideIcon; disabled?: boolean }[] = [
-  { id: "chat", name: "Chat", icon: MessageCircle, disabled: !CHAT_ENABLED },
+  { id: "chat", name: "Chat", icon: MessageCircle },
   { id: "calls", name: "Calls", icon: Phone },
   { id: "notifications", name: "Notifications", icon: Bell },
 ];

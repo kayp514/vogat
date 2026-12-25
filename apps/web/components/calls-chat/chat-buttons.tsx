@@ -1,8 +1,13 @@
 import { formatDistanceToNow } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { User } from "@/app/(shell)/type";
-import { usePresence, type UserStatus } from "@tern-secure/realtime/nextjs";
-import { useChat, type ChatMessage } from "@/lib/calls-chat/legacy-chat";
+import type { MyRoom } from "@tern-secure/chat/nextjs";
+import type { Presence } from "@tern-secure/realtime/nextjs";
+import { PresenceDot } from "@/components/calls-chat/presence-dot";
+import { Badge } from "@/components/ui/badge";
+import { presenceLabel } from "@/lib/calls-chat/presence";
+import type { RoomView } from "@/lib/calls-chat/rooms";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Users,
@@ -17,11 +22,14 @@ import {
 } from "lucide-react";
 
 type ConversationButtonProps = {
-  user: User;
+  room: MyRoom;
+  view: RoomView;
+  presence?: Presence;
+  /** Who sent the last message. Null for a system message. */
+  senderName: string | null;
+  isTyping: boolean;
   isSelected: boolean;
-  onSelect: (user: User) => void;
-  lastMessage?: ChatMessage;
-  presence?: UserStatus;
+  onSelect: () => void;
 };
 
 type ContactButtonProps = {
@@ -51,90 +59,74 @@ type ContactRequest = {
   status: string;
 };
 
-const ConversationButton = (props: ConversationButtonProps) => {
-  const { user, isSelected, onSelect, lastMessage } = props;
-  const { presenceUpdates } = usePresence();
-  const { isTyping } = useChat();
+const formatMessageTime = (timestamp: string) => {
+  const distance = formatDistanceToNow(new Date(timestamp), { addSuffix: true });
+  return distance === "less than a minute ago" ? "now" : distance;
+};
 
-  const name =
-    user.name ||
-    (user.email ? user.email.split("@")[0] : user.uid.substring(0, 8));
-  const avatarLetter = name[0]?.toUpperCase() || "U";
-
-  const userPresence = presenceUpdates.find(
-    (update) => update.clientId === user.uid
-  )?.presence;
-
-  const isUserTyping = Boolean(isTyping[user.uid]);
-
-  const formatMessageTime = (timestamp: string) => {
-    const distance = formatDistanceToNow(new Date(timestamp), {
-      addSuffix: true,
-    });
-    return distance === "less than a minute ago" ? "now" : distance;
-  };
-
-  const truncateMessage = (message: string, maxLength: number = 30) => {
-    if (message.length <= maxLength) return message;
-    return `${message.substring(0, maxLength)}...`;
-  };
+const ConversationButton = ({
+  room,
+  view: { title, avatar, person },
+  presence,
+  senderName,
+  isTyping,
+  isSelected,
+  onSelect,
+}: ConversationButtonProps) => {
+  const { lastMessage, unreadCount } = room;
+  const preview = lastMessage?.deletedAt ? "Message deleted" : lastMessage?.body;
 
   return (
     <Button
-      key={user.uid}
-      onClick={() => onSelect(user)}
+      onClick={onSelect}
       variant="ghost"
-      className={`w-full justify-start p-3 h-auto hover:bg-accent/50 transition-colors cursor-pointer ${
-        isSelected ? "bg-accent" : ""
-      }`}
+      aria-current={isSelected ? "true" : undefined}
+      className={cn(
+        "h-auto w-full cursor-pointer justify-start p-3 transition-colors hover:bg-accent/50",
+        isSelected && "bg-accent",
+      )}
     >
-      <div className="flex items-center space-x-4 w-full">
+      <div className="flex w-full min-w-0 items-center gap-4">
         <div className="relative shrink-0">
-          <Avatar className="h-10 w-10 ring-2 ring-background">
-            {user.avatar ? (
-              <AvatarImage src={user.avatar} alt={name} />
-            ) : (
-              <AvatarFallback className="bg-primary/10 text-primary">
-                {avatarLetter}
-              </AvatarFallback>
-            )}
+          <Avatar className="size-10 ring-2 ring-background">
+            <AvatarImage src={avatar} alt="" />
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {person ? title[0]?.toUpperCase() : <Users aria-hidden="true" />}
+            </AvatarFallback>
           </Avatar>
-          <span
-            className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-background ${
-              userPresence?.status === "online"
-                ? "bg-green-500"
-                : userPresence?.status === "busy"
-                ? "bg-red-500"
-                : userPresence?.status === "away"
-                ? "bg-yellow-500"
-                : userPresence?.status === "offline"
-                ? "bg-gray-400"
-                : "bg-slate-300"
-            }`}
-          />
+          {person && (
+            <>
+              <PresenceDot
+                presence={presence}
+                className="absolute -right-0.5 -bottom-0.5 size-3.5 ring-2 ring-background"
+              />
+              <span className="sr-only">{presenceLabel(presence)}</span>
+            </>
+          )}
         </div>
-        <div className="flex flex-col min-w-0 flex-1">
-          <div className="flex justify-between items-center">
-            <span className="text-sm font-semibold truncate">{name}</span>
-            {lastMessage?.timestamp && (
-              <span className="text-xs text-muted-foreground shrink-0">
-                {formatMessageTime(lastMessage.timestamp)}
+        <div className="flex min-w-0 flex-1 flex-col text-left">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold">{title}</span>
+            {lastMessage && (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {formatMessageTime(lastMessage.createdAt)}
               </span>
             )}
           </div>
 
-          <div className="mt-1">
-            {isUserTyping ? (
-              <p className="text-xs text-muted-foreground italic">Typing...</p>
-            ) : lastMessage ? (
-              <div className="flex items-center gap-2 min-w-0">
-                <p className="text-xs text-muted-foreground truncate">
-                  {lastMessage.fromId === user.uid ? `${name}: ` : "You: "}
-                  {truncateMessage(lastMessage.message)}
-                </p>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">No messages yet</p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className={cn("truncate text-xs text-muted-foreground", isTyping && "italic")}>
+              {isTyping
+                ? "Typing…"
+                : lastMessage
+                  ? `${senderName ? `${senderName}: ` : ""}${preview}`
+                  : "No messages yet"}
+            </p>
+            {unreadCount > 0 && (
+              <Badge className="h-5 px-1.5 tabular-nums">
+                {unreadCount > 99 ? "99+" : unreadCount}
+                <span className="sr-only"> unread</span>
+              </Badge>
             )}
           </div>
         </div>

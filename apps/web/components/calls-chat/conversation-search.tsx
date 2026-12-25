@@ -14,9 +14,10 @@ const ConversationSearch = ({
   return (
     <div className="p-3 border-b bg-background/80 backdrop-blur-xs sticky top-0 z-10">
       <div className="relative">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search conversations..."
+          aria-label="Search conversations"
+          placeholder="Search conversations…"
           className="pl-8 h-9 text-sm bg-background/50 border-muted focus-visible:ring-1 focus-visible:ring-primary"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -26,9 +27,10 @@ const ConversationSearch = ({
             variant="ghost"
             size="icon"
             className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+            aria-label="Clear Search"
             onClick={() => setSearchQuery("")}
           >
-            <X className="h-3 w-3" />
+            <X aria-hidden="true" className="h-3 w-3" />
           </Button>
         )}
       </div>

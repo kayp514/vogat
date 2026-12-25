@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { type User } from "@/app/(shell)/type";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChatSidebar } from "@/app/(shell)/chat/sidebar-chat";
 import { ChatArea } from "@/app/(shell)/chat/chat-area";
 import { cn } from "@/lib/utils";
 
 export function ChatLayout() {
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -16,7 +15,7 @@ export function ChatLayout() {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
       if (window.innerWidth < 768) {
-        setSidebarCollapsed(!!selectedUser);
+        setSidebarCollapsed(selectedRoomId !== null);
       } else {
         setSidebarCollapsed(false);
       }
@@ -25,27 +24,12 @@ export function ChatLayout() {
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
-  }, [selectedUser]);
+  }, [selectedRoomId]);
 
-  const handleSelectUser = (user: User | null) => {
-    setSelectedUser(user);
+  const handleSelectRoom = (roomId: string) => {
+    setSelectedRoomId(roomId);
     if (isMobile) {
       setSidebarCollapsed(true);
-    }
-  };
-
-  const handleSelectChatUser = (chatUser: User) => {
-    if (chatUser) {
-      setSelectedUser({
-        uid: chatUser.uid,
-        name: chatUser.name || "Anonymous",
-        email: chatUser.email || `${chatUser.uid}@example.com`,
-        avatar: chatUser.avatar,
-      });
-
-      if (isMobile) {
-        setSidebarCollapsed(true);
-      }
     }
   };
 
@@ -72,9 +56,8 @@ export function ChatLayout() {
             {(!isMobile || !sidebarCollapsed) && (
               <div className="h-full">
                 <ChatSidebar
-                  selectedUser={selectedUser}
-                  onSelectUser={handleSelectUser}
-                  onSelectChatUser={handleSelectChatUser}
+                  selectedRoomId={selectedRoomId}
+                  onSelectRoom={handleSelectRoom}
                 />
               </div>
             )}
@@ -82,7 +65,7 @@ export function ChatLayout() {
 
           <div
             className={cn(
-              "h-full transition-all duration-300 ease-in-out bg-background flex-1",
+              "h-full transition-all duration-300 ease-in-out bg-background flex-1 min-w-0",
               isMobile
                 ? sidebarCollapsed
                   ? "w-full opacity-100"
@@ -92,9 +75,10 @@ export function ChatLayout() {
           >
             {(!isMobile || sidebarCollapsed) && (
               <ChatArea
-                selectedUser={selectedUser}
+                roomId={selectedRoomId}
                 onBackToList={handleBackToList}
                 isMobile={isMobile}
+                onLeft={() => setSelectedRoomId(null)}
               />
             )}
           </div>

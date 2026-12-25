@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import { PresenceDot } from "@/components/calls-chat/presence-dot";
+import { presenceLabel } from "@/lib/calls-chat/presence";
 import { useTheme } from "next-themes";
 import { type UserData } from "@/app/(shell)/type";
 import { usePresence } from "@tern-secure/realtime/nextjs";
@@ -48,14 +50,13 @@ import { authHandlerOptions } from "@/lib/auth";
 interface PresenceStatusConfig {
   status: UserStatus;
   label: string;
-  color: string;
 }
 
 const PRESENCE_STATUSES: PresenceStatusConfig[] = [
-  { status: "online", label: "Online", color: "bg-green-500" },
-  { status: "busy", label: "Do not disturb", color: "bg-red-500" },
-  { status: "away", label: "Away", color: "bg-yellow-500" },
-  { status: "offline", label: "Offline", color: "bg-gray-400" },
+  { status: "online", label: "Online" },
+  { status: "busy", label: "Do not disturb" },
+  { status: "away", label: "Away" },
+  { status: "offline", label: "Offline" },
 ];
 
 interface HeaderProps {
@@ -233,19 +234,11 @@ export function Header({ userData }: HeaderProps) {
                     {userData.email ? userData.email[0].toUpperCase() : "U"}
                   </AvatarFallback>
                 </Avatar>
-                <span
-                  className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background ${
-                    currentUserPresence?.status === "online"
-                      ? "bg-green-500"
-                      : currentUserPresence?.status === "busy"
-                      ? "bg-red-500"
-                      : currentUserPresence?.status === "away"
-                      ? "bg-yellow-500"
-                      : currentUserPresence?.status === "offline"
-                      ? "bg-gray-400"
-                      : "bg-slate-300"
-                  }`}
+                <PresenceDot
+                  presence={currentUserPresence}
+                  className="absolute bottom-0 right-0 h-3 w-3 border-2 border-background"
                 />
+                <span className="sr-only">{presenceLabel(currentUserPresence)}</span>
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[280px]">
@@ -284,7 +277,7 @@ export function Header({ userData }: HeaderProps) {
 
               <DropdownMenuLabel>Set Status</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={currentUserPresence?.status}>
-                {PRESENCE_STATUSES.map(({ status, label, color }) => (
+                {PRESENCE_STATUSES.map(({ status, label }) => (
                   <DropdownMenuRadioItem
                     key={status}
                     value={status}
@@ -292,9 +285,7 @@ export function Header({ userData }: HeaderProps) {
                     onClick={() => updatePresence(status)}
                   >
                     <div className="flex items-center">
-                      <span
-                        className={`h-2 w-2 rounded-full ${color} mr-2`}
-                      ></span>
+                      <PresenceDot presence={{ status }} className="mr-2 h-2 w-2" />
                       <span>{label}</span>
                       {currentUserPresence?.status === status && (
                         <CheckCircle2 className="ml-auto h-4 w-4" />

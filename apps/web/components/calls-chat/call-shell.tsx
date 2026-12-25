@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react"
 import { AppSideBar } from "@/components/calls-chat/sidebar"
 import { useCall } from "@tern-secure/voice/nextjs"
 import { CallUI } from "@/components/calls-chat/callui"
+import { CallPresence } from "@/components/calls-chat/call-presence"
 import { CallNotification } from "@/components/calls-chat/callnotify"
 import { cn } from "@/lib/utils"
 import type { UserData, Participant, CallSession, CallerInfo } from "@/app/(shell)/type"
@@ -168,6 +169,7 @@ export function CallShell({ userData, showAdmin, children }: CallShellProps) {
   return (
     <ShellContext.Provider value={{ startCall: handleCall }}>
       <SIPInitializer />
+      <CallPresence />
       <aside className="fixed inset-y-0 left-0 z-20 w-16 shadow-xs">
         <AppSideBar showAdmin={showAdmin} />
       </aside>

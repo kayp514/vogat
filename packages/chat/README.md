@@ -17,9 +17,9 @@ import { ChatProvider, useCreateRoom, useRoom, useRooms } from "@tern-secure/cha
   <ChatProvider>{children}</ChatProvider>
 </RealtimeProvider>;
 
-const { rooms, hasMore, loadMore, setFavorite } = useRooms();
+const { rooms, typing, hasMore, loadMore, setFavorite } = useRooms();
 const { messages, pending, send, loadOlder, setTyping } = useRoom(roomId);
-const { openDirect, createGroup } = useCreateRoom();
+const { openDirect, createGroup, send: sendFirst } = useCreateRoom();
 ```
 
 ## Good to know

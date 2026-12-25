@@ -11,20 +11,21 @@ import {
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 
+type FilterOptions = {
+  showOnlineOnly: boolean;
+  showUnreadOnly: boolean;
+};
+
+type ActiveFilter = "all" | "unread" | "favorites";
+
 interface ConversationFilterProps {
-  filterOptions: {
-    showOnlineOnly: boolean;
-    showUnreadOnly: boolean;
-  };
-  setFilterOptions: (options: {
-    showOnlineOnly: boolean;
-    showUnreadOnly: boolean;
-  }) => void;
+  filterOptions: FilterOptions;
+  setFilterOptions: (options: FilterOptions) => void;
 }
 
 type ConversationFiltersProps = {
-  activeFilter: "all" | "unread" | "favorites";
-  setActiveFilter: (filter: "all" | "unread" | "favorites") => void;
+  activeFilter: ActiveFilter;
+  setActiveFilter: (filter: ActiveFilter) => void;
   unreadCount: number;
 };
 
@@ -37,8 +38,8 @@ export const ConversationFilter = ({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="h-8 w-8">
-          <Filter className="h-4 w-4" />
+        <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Filter Conversations">
+          <Filter aria-hidden="true" className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-56" align="end">
@@ -87,6 +88,7 @@ const ConversationFilters = ({
         variant={activeFilter === "all" ? "default" : "ghost"}
         size="sm"
         className="flex-1 text-xs h-8"
+        aria-pressed={activeFilter === "all"}
         onClick={() => setActiveFilter("all")}
       >
         All
@@ -95,6 +97,7 @@ const ConversationFilters = ({
         variant={activeFilter === "unread" ? "default" : "ghost"}
         size="sm"
         className="flex-1 text-xs h-8"
+        aria-pressed={activeFilter === "unread"}
         onClick={() => setActiveFilter("unread")}
       >
         {unreadCount > 0 && (
@@ -103,6 +106,15 @@ const ConversationFilters = ({
           </Badge>
         )}
         Unread
+      </Button>
+      <Button
+        variant={activeFilter === "favorites" ? "default" : "ghost"}
+        size="sm"
+        className="flex-1 text-xs h-8"
+        aria-pressed={activeFilter === "favorites"}
+        onClick={() => setActiveFilter("favorites")}
+      >
+        Favorites
       </Button>
     </div>
   </div>
@@ -153,4 +165,4 @@ const ContactFilters = ({
 
 export { ConversationFilters, ContactFilters };
 
-export type { ConversationFiltersProps, ContactFilter };
+export type { ActiveFilter, FilterOptions, ConversationFiltersProps, ContactFilter };

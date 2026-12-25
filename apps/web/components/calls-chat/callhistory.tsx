@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { PhoneCall, PhoneOutgoing, PhoneMissed, Voicemail, Phone, Clock, CalendarDays, Filter } from 'lucide-react'
 import { cn } from "@/lib/utils"
-import type { ChatStatus, UserStatus } from "@/app/(shell)/types/chat"
+import type { ChatStatus, UserStatus } from "@/app/(shell)/type"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Tooltip,
