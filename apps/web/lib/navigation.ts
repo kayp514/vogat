@@ -13,6 +13,7 @@ import {
   Voicemail,
   Building2,
   CreditCard,
+  BookUser,
   Shield,
   Clock,
 } from "lucide-react"
@@ -75,6 +76,15 @@ export function getNavigation(): NavItem[] {
           permission: "permissions.view",
         },
       ],
+    },
+
+    // Contacts: the shared directory (VGT-101)
+    {
+      name: "Contacts",
+      href: "/admin/contacts",
+      icon: BookUser,
+      section: "contacts",
+      roles: ["admin", "superuser"],
     },
 
     // Dialplan Section

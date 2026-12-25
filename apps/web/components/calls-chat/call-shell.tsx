@@ -14,6 +14,8 @@ import { SIPInitializer } from "@/app/(shell)/SIPInitializer"
 
 type ShellContextValue = {
   startCall: (phoneNumber: string, callerInfo: CallerInfo, calleeInfo: CallerInfo) => Promise<void>
+  /** Calls a contact's number, exactly as it is stored. */
+  callContact: (phoneNumber: string, name: string) => Promise<void>
 }
 
 const ShellContext = createContext<ShellContextValue | null>(null)
@@ -109,6 +111,13 @@ export function CallShell({ userData, showAdmin, children }: CallShellProps) {
     await handleOutgoingCall(phoneNumber)
   }
 
+  const callContact = (phoneNumber: string, name: string) =>
+    handleCall(
+      phoneNumber,
+      { ...userData, isHost: true, isVideoOn: false, isMuted: false },
+      { id: phoneNumber, uid: phoneNumber, name, phoneNumber, email: "", avatar: "" },
+    )
+
 
   const toggleMaximize = () => {
     setCallSession((prev) =>
@@ -167,7 +176,7 @@ export function CallShell({ userData, showAdmin, children }: CallShellProps) {
   const isMaximized = callSession?.isMaximized || false
 
   return (
-    <ShellContext.Provider value={{ startCall: handleCall }}>
+    <ShellContext.Provider value={{ startCall: handleCall, callContact }}>
       <SIPInitializer />
       <CallPresence />
       <aside className="fixed inset-y-0 left-0 z-20 w-16 shadow-xs">

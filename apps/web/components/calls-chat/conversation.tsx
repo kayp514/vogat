@@ -68,7 +68,8 @@ export function Conversation({ filterOptions, selectedRoomId, onSelectRoom }: Co
         unreadCount={rooms.reduce((total, room) => total + room.unreadCount, 0)}
       />
 
-      <ScrollArea className="h-[calc(100vh-300px)]">
+      {/* The viewport's own wrapper is a table, which long messages would widen past the column. */}
+      <ScrollArea className="h-[calc(100vh-300px)] [&>[data-slot=scroll-area-viewport]>div]:block!">
         {status === "loading" && rooms.length === 0 ? (
           <Loading message="Loading…" />
         ) : status === "error" && rooms.length === 0 ? (

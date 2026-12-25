@@ -2,12 +2,18 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChatSidebar } from "@/app/(shell)/chat/sidebar-chat";
+import { ChatSidebar, type ChatTab } from "@/app/(shell)/chat/sidebar-chat";
 import { ChatArea } from "@/app/(shell)/chat/chat-area";
+import { ContactDetail } from "@/components/calls-chat/contact-detail";
+import type { Contact } from "@/lib/contacts";
 import { cn } from "@/lib/utils";
 
 export function ChatLayout() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  // The right side shows a room or a contact, never both.
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [tab, setTab] = useState<ChatTab>("chats");
+  const hasSelection = selectedRoomId !== null || selectedContact !== null;
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -15,7 +21,7 @@ export function ChatLayout() {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
       if (window.innerWidth < 768) {
-        setSidebarCollapsed(selectedRoomId !== null);
+        setSidebarCollapsed(hasSelection);
       } else {
         setSidebarCollapsed(false);
       }
@@ -24,10 +30,19 @@ export function ChatLayout() {
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
-  }, [selectedRoomId]);
+  }, [hasSelection]);
 
   const handleSelectRoom = (roomId: string) => {
     setSelectedRoomId(roomId);
+    setSelectedContact(null);
+    if (isMobile) {
+      setSidebarCollapsed(true);
+    }
+  };
+
+  const handleSelectContact = (contact: Contact) => {
+    setSelectedContact(contact);
+    setSelectedRoomId(null);
     if (isMobile) {
       setSidebarCollapsed(true);
     }
@@ -56,8 +71,12 @@ export function ChatLayout() {
             {(!isMobile || !sidebarCollapsed) && (
               <div className="h-full">
                 <ChatSidebar
+                  tab={tab}
+                  onTabChange={setTab}
                   selectedRoomId={selectedRoomId}
+                  selectedContactId={selectedContact?.id ?? null}
                   onSelectRoom={handleSelectRoom}
+                  onSelectContact={handleSelectContact}
                 />
               </div>
             )}
@@ -73,14 +92,24 @@ export function ChatLayout() {
                 : "flex-1"
             )}
           >
-            {(!isMobile || sidebarCollapsed) && (
-              <ChatArea
-                roomId={selectedRoomId}
-                onBackToList={handleBackToList}
-                isMobile={isMobile}
-                onLeft={() => setSelectedRoomId(null)}
-              />
-            )}
+            {(!isMobile || sidebarCollapsed) &&
+              (selectedContact ? (
+                <ContactDetail
+                  key={selectedContact.id}
+                  contact={selectedContact}
+                  onBackToList={handleBackToList}
+                  isMobile={isMobile}
+                  onChanged={setSelectedContact}
+                  onDeleted={() => setSelectedContact(null)}
+                />
+              ) : (
+                <ChatArea
+                  roomId={selectedRoomId}
+                  onBackToList={handleBackToList}
+                  isMobile={isMobile}
+                  onLeft={() => setSelectedRoomId(null)}
+                />
+              ))}
           </div>
         </CardContent>
       </Card>

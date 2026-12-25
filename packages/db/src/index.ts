@@ -2,6 +2,8 @@ import 'server-only'
 import { PrismaClient } from '../generated/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 
+export type { Prisma } from '../generated/client'
+
 /**
  * Creates a Prisma client. The connection string defaults to DATABASE_URL from
  * the environment of the app that imports this package, so each app can
