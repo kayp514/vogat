@@ -1,730 +1,470 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageSquare, Loader2 } from "lucide-react";
-import type {
-  ChatMessage,
-  MessageStatus,
-} from "@/lib/calls-chat/legacy-chat";
-import { useChat } from "@/lib/calls-chat/legacy-chat";
-import type { User } from "@/lib/calls-chat/user";
 import {
-  ClockIcon,
-  CheckIcon,
-  CheckCheckIcon,
   AlertCircleIcon,
+  CheckCheckIcon,
+  CheckIcon,
+  ClockIcon,
+  Loader2,
+  MessageSquare,
+  MoreHorizontal,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { fetcher } from "@/lib/calls-chat/fetcher";
+import { toast } from "sonner";
+import type { Message, UseRoom } from "@tern-secure/chat/nextjs";
+import { useRealtimeClient } from "@tern-secure/realtime/nextjs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useUserData } from "@/app/(shell)/providers/AppProviders";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  chatErrorMessage,
+  personOf,
+  statusOf,
+  type Directory,
+  type MessageStatus,
+  type Person,
+} from "@/lib/calls-chat/rooms";
+import { cn } from "@/lib/utils";
 
 interface MessageListProps {
-  currentUserId: string;
-  selectedUser: User | null;
+  chat: UseRoom;
+  directory: Directory;
 }
 
-// Extended message type that includes DB read status
-interface ExtendedChatMessage extends ChatMessage {
-  read?: boolean;
-  readAt?: string | null;
-  isFromDB?: boolean; // Flag to know if message came from DB
+/** A stored message, or one of this user's that the server has not confirmed yet. */
+interface Item {
+  id: string;
+  senderId: string | null;
+  body: string;
+  createdAt: string;
+  status: MessageStatus | "pending" | "error" | null;
+  /** Null while it is not stored. */
+  message: Message | null;
 }
 
-interface MessageGroup {
-  date: string;
-  messages: ExtendedChatMessage[];
-}
+const GROUPING_MS = 2 * 60 * 1000;
 
-// Extended status type to include 'read'
-type ExtendedMessageStatus = MessageStatus | "read";
-
-// Sound effects for message events
 const messageSounds =
   typeof window !== "undefined"
-    ? {
-        sent: new Audio("/sounds/sent.mp3"),
-        delivered: new Audio("/sounds/sent.mp3"),
-        incoming: new Audio("/sounds/incoming.mp3"),
-      }
+    ? { sent: new Audio("/sounds/sent.mp3"), incoming: new Audio("/sounds/incoming.mp3") }
     : null;
 
 if (messageSounds) {
-  Object.values(messageSounds).forEach((sound) => {
-    sound.load();
-    sound.volume = 0.4;
-  });
-  // Slightly lower volume for incoming messages
-  if (messageSounds.incoming) {
-    messageSounds.incoming.volume = 0.5;
-  }
+  messageSounds.sent.volume = 0.4;
+  messageSounds.incoming.volume = 0.5;
 }
 
-const MessageStatusIndicator = ({
-  status,
-}: {
-  status: ExtendedMessageStatus;
-}) => {
+const statusIcons = {
+  pending: { icon: ClockIcon, label: "Sending", className: "animate-pulse motion-reduce:animate-none" },
+  sent: { icon: CheckIcon, label: "Sent", className: "" },
+  delivered: { icon: CheckCheckIcon, label: "Delivered", className: "" },
+  read: { icon: CheckCheckIcon, label: "Read", className: "text-blue-500" },
+  error: { icon: AlertCircleIcon, label: "Not sent", className: "text-destructive" },
+};
+
+const MessageStatusIndicator = ({ status }: { status: keyof typeof statusIcons }) => {
+  const { icon: Icon, label, className } = statusIcons[status];
   return (
-    <span className="flex items-center transition-opacity duration-200">
-      {status === "pending" && (
-        <ClockIcon className="h-3 w-3 text-current animate-pulse" />
-      )}
-      {status === "sent" && (
-        <CheckIcon className="h-3 w-3 text-current animate-in fade-in" />
-      )}
-      {status === "delivered" && (
-        <CheckCheckIcon className="h-3 w-3 text-current animate-in fade-in" />
-      )}
-      {status === "read" && (
-        <CheckCheckIcon className="h-3 w-3 text-blue-500 animate-in fade-in" />
-      )}
-      {status === "error" && (
-        <AlertCircleIcon className="h-3 w-3 text-red-500 animate-in fade-in" />
-      )}
+    <span className="flex items-center">
+      <Icon aria-hidden="true" className={cn("size-3", className)} />
+      <span className="sr-only">{label}</span>
     </span>
   );
 };
 
-const MessageBubble = ({
-  message,
-  isCurrentUser,
-  selectedUser,
-  showMetadata,
-  shouldGroupWithPrev,
-  shouldGroupWithNext,
-  deliveryStatus,
-}: {
-  message: ExtendedChatMessage;
-  isCurrentUser: boolean;
-  selectedUser: User;
-  showMetadata: boolean;
-  shouldGroupWithPrev: boolean;
-  shouldGroupWithNext: boolean;
-  deliveryStatus: Record<string, MessageStatus>;
-}) => {
-  const bubbleClassName = cn(
-    "p-3 shadow-xs wrap-break-word",
-    isCurrentUser ? "bg-primary text-primary-foreground" : "bg-muted",
-    shouldGroupWithPrev && shouldGroupWithNext
-      ? "rounded-md"
-      : shouldGroupWithPrev
-      ? "rounded-md rounded-tl-sm"
-      : shouldGroupWithNext
-      ? "rounded-md rounded-bl-sm"
-      : "rounded-lg"
-  );
-
-  const formatMessageTime = (timestamp: string) => {
-    const distance = formatDistanceToNow(new Date(timestamp), {
-      addSuffix: true,
-    });
-    return distance === "less than a minute ago" ? "now" : distance;
-  };
-
-  // Determine message status:
-  // 1. For DB messages: if read=true show "read", else show "delivered" (it's in DB = delivered)
-  // 2. For realtime messages: use socket-based deliveryStatus
-  // 3. Fallback: "pending" for new realtime messages not yet confirmed
-  const getMessageStatus = (): ExtendedMessageStatus => {
-    // Check socket-based status first (for realtime messages)
-    const socketStatus = deliveryStatus[message.messageId];
-    if (socketStatus) {
-      return socketStatus;
-    }
-
-    // For messages from DB (have isFromDB flag or no socket status)
-    if (message.isFromDB) {
-      // If read is true, show read status
-      if (message.read) {
-        return "read";
-      }
-      // Message is in DB = it was delivered
-      return "delivered";
-    }
-
-    // Default for new realtime messages
-    return "pending";
-  };
-
-  return (
-    <div
-      key={message.messageId}
-      className={cn(
-        "flex w-full items-end space-x-2",
-        isCurrentUser ? "justify-end" : "justify-start",
-        shouldGroupWithPrev ? "mt-0.5" : "mt-3"
-      )}
-    >
-      <div
-        className={cn(
-          "flex items-end gap-2 max-w-[70%]",
-          isCurrentUser ? "flex-row-reverse space-x-reverse" : "order-0"
-        )}
-      >
-        <div className="shrink-0 w-8 self-end">
-          {!shouldGroupWithPrev && (
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                {isCurrentUser
-                  ? "ME"
-                  : selectedUser.name?.[0]?.toUpperCase() || "U"}
-              </AvatarFallback>
-            </Avatar>
-          )}
-        </div>
-        <div className="flex-1 space-y-1">
-          <div className={bubbleClassName}>
-            <p className="text-sm leading-relaxed">{message.message}</p>
-          </div>
-          {showMetadata && (
-            <div
-              className={cn(
-                "flex items-center justify-between mt-1 space-x-2",
-                isCurrentUser ? "justify-end" : "justify-start"
-              )}
-            >
-              <span className="text-xs opacity-70">
-                {formatMessageTime(message.timestamp)}
-              </span>
-              {isCurrentUser && (
-                <MessageStatusIndicator status={getMessageStatus()} />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const MessageGroup = ({
-  group,
-  currentUserId,
-  deliveryStatus,
-  selectedUser,
-}: {
-  group: MessageGroup;
-  currentUserId: string;
-  deliveryStatus: Record<string, MessageStatus>;
-  selectedUser: User;
-}) => {
-  const formatMessageDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return "Today";
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return "Yesterday";
-    } else {
-      return date.toLocaleDateString(undefined, {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-      });
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-background px-3 py-1 text-xs text-muted-foreground rounded-full">
-            {formatMessageDate(group.date)}
-          </span>
-        </div>
-      </div>
-      {group.messages.map((msg, msgIndex) => {
-        const isCurrentUser = msg.fromId === currentUserId;
-        const prevMsg = group.messages[msgIndex - 1];
-        const nextMsg = group.messages[msgIndex + 1];
-
-        const shouldGroupWithPrev =
-          prevMsg &&
-          prevMsg.fromId === msg.fromId &&
-          new Date(msg.timestamp).getTime() -
-            new Date(prevMsg.timestamp).getTime() <
-            2 * 60 * 1000;
-
-        const shouldGroupWithNext =
-          nextMsg &&
-          nextMsg.fromId === msg.fromId &&
-          new Date(nextMsg.timestamp).getTime() -
-            new Date(msg.timestamp).getTime() <
-            2 * 60 * 1000;
-
-        return (
-          <MessageBubble
-            key={msg.messageId}
-            message={msg}
-            isCurrentUser={isCurrentUser}
-            selectedUser={selectedUser}
-            showMetadata={!shouldGroupWithNext}
-            shouldGroupWithPrev={shouldGroupWithPrev}
-            shouldGroupWithNext={shouldGroupWithNext}
-            deliveryStatus={deliveryStatus}
-          />
-        );
-      })}
-    </div>
-  );
+const formatMessageTime = (timestamp: string) => {
+  const distance = formatDistanceToNow(new Date(timestamp), { addSuffix: true });
+  return distance === "less than a minute ago" ? "now" : distance;
 };
 
 const formatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
-  const today = new Date();
-  const yesterday = new Date(today);
+  const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) {
-    return "Today";
-  } else if (date.toDateString() === yesterday.toDateString()) {
-    return "Yesterday";
-  } else {
-    return date.toLocaleDateString(undefined, {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    });
-  }
+  if (date.toDateString() === new Date().toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 };
 
-const EmptyMessageState = ({ message }: { message: string }) => (
-  <ScrollArea className="flex-1">
-    <div className="flex items-center justify-center h-full p-8">
-      <div className="text-center space-y-3">
-        <div className="bg-primary/10 p-3 rounded-full w-12 h-12 flex items-center justify-center mx-auto">
-          <MessageSquare className="h-6 w-6 text-primary" />
-        </div>
-        <p className="text-sm text-muted-foreground">{message}</p>
+function groupByDate(items: Item[]) {
+  const groups: { date: string; items: Item[] }[] = [];
+  for (const item of items) {
+    const date = new Date(item.createdAt).toDateString();
+    const last = groups.at(-1);
+    if (last?.date === date) last.items.push(item);
+    else groups.push({ date, items: [item] });
+  }
+  return groups;
+}
+
+const belongTogether = (a: Item | undefined, b: Item | undefined) =>
+  a !== undefined &&
+  b !== undefined &&
+  a.senderId !== null &&
+  a.senderId === b.senderId &&
+  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() < GROUPING_MS;
+
+export const EmptyMessageState = ({ message }: { message: string }) => (
+  <div className="flex min-h-0 flex-1 items-center justify-center p-8">
+    <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 p-3">
+        <MessageSquare aria-hidden="true" className="size-6 text-primary" />
       </div>
+      <p className="text-sm text-muted-foreground">{message}</p>
     </div>
-  </ScrollArea>
+  </div>
 );
 
-export function MessageList({ currentUserId, selectedUser }: MessageListProps) {
-  const { subscribeToMessages, subscribeToMessageStatus } = useChat();
-  const user = useUserData();
-  const queryClient = useQueryClient();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [messageStatuses, setMessageStatuses] = useState<
-    Record<string, MessageStatus>
-  >({});
-  const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
+interface MessageBubbleProps {
+  item: Item;
+  sender: Person;
+  isMine: boolean;
+  /** In a group: who wrote it. */
+  showName: boolean;
+  groupedWithPrevious: boolean;
+  groupedWithNext: boolean;
+  onEdit: (message: Message) => void;
+  onDelete: (message: Message) => void;
+  onRetry: () => void;
+  onDiscard: () => void;
+}
 
-  const currentUserEmail = user?.email || "";
+const MessageBubble = ({
+  item,
+  sender,
+  isMine,
+  showName,
+  groupedWithPrevious,
+  groupedWithNext,
+  onEdit,
+  onDelete,
+  onRetry,
+  onDiscard,
+}: MessageBubbleProps) => {
+  const { message, status } = item;
+  const isDeleted = Boolean(message?.deletedAt);
 
-  const generateRoomId = (email1: string, email2: string): string => {
-    const emails = [email1.toLowerCase(), email2.toLowerCase()].sort();
-    return `room_${emails[0]}_${emails[1]}`;
-  };
+  return (
+    <div
+      className={cn(
+        "group flex w-full items-end",
+        isMine ? "justify-end" : "justify-start",
+        groupedWithPrevious ? "mt-0.5" : "mt-3",
+      )}
+    >
+      <div className={cn("flex max-w-[70%] min-w-0 items-end gap-2", isMine && "flex-row-reverse")}>
+        <div className="w-8 shrink-0 self-end">
+          {!groupedWithPrevious && (
+            <Avatar className="size-8">
+              {!isMine && <AvatarImage src={sender.avatar} alt="" />}
+              <AvatarFallback className="bg-primary/10 text-xs text-primary">
+                {isMine ? "ME" : sender.name[0]?.toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {showName && !groupedWithPrevious && (
+            <span className="truncate text-xs font-medium text-muted-foreground">{sender.name}</span>
+          )}
+          <div
+            className={cn(
+              "p-3 shadow-xs wrap-anywhere",
+              isMine ? "bg-primary text-primary-foreground" : "bg-muted",
+              groupedWithPrevious && groupedWithNext
+                ? "rounded-md"
+                : groupedWithPrevious
+                  ? "rounded-md rounded-tl-sm"
+                  : groupedWithNext
+                    ? "rounded-md rounded-bl-sm"
+                    : "rounded-lg",
+            )}
+          >
+            <p className={cn("text-sm leading-relaxed whitespace-pre-wrap", isDeleted && "italic opacity-70")}>
+              {isDeleted ? "Message deleted" : item.body}
+            </p>
+          </div>
+          {(!groupedWithNext || status === "error") && (
+            <div className={cn("mt-1 flex items-center gap-2", isMine ? "justify-end" : "justify-start")}>
+              <span className="text-xs opacity-70">
+                {formatMessageTime(item.createdAt)}
+                {message?.editedAt && !isDeleted && " · edited"}
+              </span>
+              {status && !isDeleted && <MessageStatusIndicator status={status} />}
+            </div>
+          )}
+          {status === "error" && (
+            <div className="flex justify-end gap-1">
+              <Button variant="ghost" size="sm" onClick={onRetry}>
+                Try Again
+              </Button>
+              <Button variant="ghost" size="sm" onClick={onDiscard}>
+                Discard
+              </Button>
+            </div>
+          )}
+        </div>
+        {isMine && message && !isDeleted && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Message Actions"
+                className="size-7 shrink-0 self-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+              >
+                <MoreHorizontal aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => onEdit(message)}>Edit</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(message)}>
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </div>
+  );
+};
 
-  const roomIdFromEmails =
-    selectedUser && currentUserEmail
-      ? generateRoomId(currentUserEmail, selectedUser.email)
-      : null;
+export function MessageList({ chat, directory }: MessageListProps) {
+  const { clientId } = useRealtimeClient();
+  const { room, messages, pending, status, error, hasOlder, isLoadingOlder } = chat;
+  const areaRef = useRef<HTMLDivElement>(null);
+  const isAtBottom = useRef(true);
+  const shown = useRef<{ firstId?: string; lastId?: string; height: number }>({ height: 0 });
+  const newest = useRef<Message | null>(null);
+  const [editing, setEditing] = useState<{ message: Message; body: string } | null>(null);
+  const [deleting, setDeleting] = useState<Message | null>(null);
 
-  // Reset scroll position when conversation changes (no API call here)
-  useEffect(() => {
-    setShouldScrollToBottom(true);
-  }, [selectedUser?.uid]);
+  const items: Item[] = [
+    ...messages.map((message) => ({
+      id: message.id,
+      senderId: message.senderId,
+      body: message.body,
+      createdAt: message.createdAt,
+      status: message.senderId === clientId ? statusOf(message, room, clientId) : null,
+      message,
+    })),
+    ...pending.map((message) => ({
+      id: message.clientMessageId,
+      senderId: clientId,
+      body: message.body,
+      createdAt: message.createdAt,
+      status: message.status === "failed" ? ("error" as const) : ("pending" as const),
+      message: null,
+    })),
+  ];
+  const first = items[0];
+  const last = items.at(-1);
 
-  // Mark messages as read when conversation is opened
-  // Uses a ref to prevent duplicate calls and debounce the request
-  const markAsReadCalledRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!roomIdFromEmails || !selectedUser) return;
-
-    // Prevent duplicate calls for the same room
-    if (markAsReadCalledRef.current === roomIdFromEmails) return;
-
-    // Debounce: wait a short moment to ensure the user is actually viewing the conversation
-    const timeoutId = setTimeout(async () => {
-      try {
-        markAsReadCalledRef.current = roomIdFromEmails;
-
-        await fetcher("/api/messages/read", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ roomId: roomIdFromEmails }),
-        });
-
-        // Invalidate the chats query to update unread counts in conversation list
-        queryClient.invalidateQueries({ queryKey: ["chats"] });
-      } catch (error) {
-        console.error("Failed to mark messages as read:", error);
-        // Reset ref so it can retry on next mount
-        markAsReadCalledRef.current = null;
-      }
-    }, 500); // 500ms debounce
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [roomIdFromEmails, selectedUser, queryClient]);
-
-  // Fetch messages from DB with infinite scroll
-  const fetchDBMessages = async ({
-    pageParam = undefined,
-  }: {
-    pageParam?: string;
-  }) => {
-    if (!roomIdFromEmails) {
-      return { messages: [], nextCursor: null, hasMore: false };
-    }
-
-    const params = new URLSearchParams({
-      roomId: roomIdFromEmails,
-      limit: "50",
-    });
-
-    if (pageParam) {
-      params.append("cursor", pageParam);
-    }
-
-    const response = await fetcher(`/api/messages?${params.toString()}`);
-    console.log("[message-list] DB fetch messages:", response);
-
-    if (!response.success) {
-      throw new Error(response.error?.message || "Failed to fetch messages");
-    }
-
-    const transformedMessages: ExtendedChatMessage[] = (
-      response.messages || []
-    ).map((msg: any) => ({
-      messageId: msg.id,
-      message: msg.content,
-      timestamp: msg.createdAt,
-      fromId: msg.senderId,
-      toId: msg.senderId === currentUserId ? selectedUser!.uid : currentUserId,
-      roomId: [currentUserId, selectedUser!.uid].sort().join("_"), // Socket format
-      metaData: msg.sender,
-      toData: undefined,
-      // DB-specific fields for status indicator
-      read: msg.read ?? false,
-      readAt: msg.readAt ?? null,
-      isFromDB: true,
-    }));
-
-    return {
-      messages: transformedMessages,
-      nextCursor: response.nextCursor,
-      hasMore: response.hasMore,
-    };
-  };
-
-  const {
-    data: dbData,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading: isLoadingDB,
-    isError: isDBError,
-    error: dbError,
-    refetch,
-  } = useInfiniteQuery({
-    queryKey: ["messages", roomIdFromEmails],
-    queryFn: fetchDBMessages,
-    initialPageParam: undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled: !!roomIdFromEmails && !!selectedUser,
-    // Use 30 second stale time - trust cache for recent data
-    // Socket handles realtime updates, so we don't need to refetch constantly
-    staleTime: 1000 * 30, // 30 seconds
-    gcTime: 1000 * 60 * 10, // Keep in garbage collection cache for 10 minutes
-    // Only refetch the first page when the query becomes stale, not all pages
-    //refetchOnMount: "always",
-    //refetchOnWindowFocus: false,
+  // Follow new messages at the bottom, and keep the place when older ones are added above.
+  useLayoutEffect(() => {
+    const viewport = areaRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+    if (!viewport) return;
+    const { firstId, lastId, height } = shown.current;
+    const sentByMe = last?.id !== lastId && last?.message === null;
+    if (isAtBottom.current || sentByMe) viewport.scrollTop = viewport.scrollHeight;
+    else if (first?.id !== firstId) viewport.scrollTop += viewport.scrollHeight - height;
+    shown.current = { firstId: first?.id, lastId: last?.id, height: viewport.scrollHeight };
   });
 
-  // DB messages (historical) - already deduplicated and sorted
-  const allMessages = (
-    dbData?.pages.flatMap((page) => page.messages) ?? []
-  ).sort(
-    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-  );
-
-  // Subscribe to message status updates
+  // A sound for each new message, but not for the ones loaded at first.
+  const newestMessage = messages.at(-1);
   useEffect(() => {
-    const handleStatusChange = (
-      messageId: string,
-      newStatus: MessageStatus
-    ) => {
-      const previousStatus = messageStatuses[messageId];
-      if (previousStatus !== newStatus) {
-        if (newStatus === "sent") {
-          messageSounds?.sent.play().catch(() => {});
-        }
-      }
-    };
+    if (status !== "ready" || !newestMessage) return;
+    const previous = newest.current;
+    newest.current = newestMessage;
+    if (!previous || newestMessage.createdAt <= previous.createdAt || !newestMessage.senderId) return;
+    const sound = newestMessage.senderId === clientId ? messageSounds?.sent : messageSounds?.incoming;
+    sound?.play().catch(() => {});
+  }, [status, newestMessage, clientId]);
 
-    const unsubscribe = subscribeToMessageStatus((messageId, status) => {
-      handleStatusChange(messageId, status as MessageStatus);
-      setMessageStatuses((prev) => ({
-        ...prev,
-        [messageId]: status as MessageStatus,
-      }));
-    });
+  const loadOlder = () =>
+    chat
+      .loadOlder()
+      .catch((cause) => toast.error("Could not load older messages", { description: chatErrorMessage(cause) }));
 
-    return () => {
-      unsubscribe();
-    };
-  }, [subscribeToMessageStatus, messageStatuses]);
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = event.target as HTMLDivElement;
+    isAtBottom.current = scrollHeight - scrollTop - clientHeight < 100;
+    if (scrollTop < 100 && !isAtBottom.current && hasOlder && !isLoadingOlder) void loadOlder();
+  };
 
-  // Subscribe to realtime messages from socket and update TanStack Query cache directly
-  useEffect(() => {
-    if (!selectedUser || !roomIdFromEmails) return;
+  const saveEdit = async () => {
+    if (!editing) return;
+    const { message, body } = editing;
+    if (body.trim() === message.body) return setEditing(null);
+    try {
+      await chat.edit(message.id, body.trim());
+      setEditing(null);
+    } catch (cause) {
+      toast.error("Could not edit the message", { description: chatErrorMessage(cause) });
+    }
+  };
 
-    const roomId = [currentUserId, selectedUser.uid].sort().join("_");
+  const confirmDelete = () => {
+    if (!deleting) return;
+    chat
+      .remove(deleting.id)
+      .catch((cause) => toast.error("Could not delete the message", { description: chatErrorMessage(cause) }));
+  };
 
-    const handleNewMessage = (message: ChatMessage) => {
-      if (message.roomId === roomId) {
-        // Update TanStack Query cache directly with the new message
-        queryClient.setQueryData(
-          ["messages", roomIdFromEmails],
-          (oldData: any) => {
-            if (!oldData?.pages?.length) {
-              // If no existing data, create initial structure
-              return {
-                pages: [
-                  { messages: [message], nextCursor: null, hasMore: false },
-                ],
-                pageParams: [undefined],
-              };
-            }
+  if (error?.code === "not_found") {
+    return <EmptyMessageState message="You no longer have access to this conversation." />;
+  }
 
-            // Check if message already exists in any page
-            const messageExists = oldData.pages.some((page: any) =>
-              page.messages.some(
-                (m: ChatMessage) => m.messageId === message.messageId
-              )
-            );
-
-            if (messageExists) return oldData;
-
-            // Add new message to the first page (most recent)
-            const newPages = [...oldData.pages];
-            newPages[0] = {
-              ...newPages[0],
-              messages: [...newPages[0].messages, message],
-            };
-
-            return {
-              ...oldData,
-              pages: newPages,
-            };
-          }
-        );
-
-        // Play sound for incoming messages from others
-        if (message.fromId !== currentUserId) {
-          messageSounds?.incoming.play().catch(() => {});
-        }
-
-        // Auto-scroll to bottom for new messages
-        setShouldScrollToBottom(true);
-      }
-    };
-
-    const unsubscribe = subscribeToMessages(handleNewMessage);
-
-    return () => {
-      unsubscribe();
-    };
-  }, [
-    selectedUser,
-    currentUserId,
-    subscribeToMessages,
-    roomIdFromEmails,
-    queryClient,
-  ]);
-
-  // Auto-scroll to bottom when new messages arrive (only if shouldScrollToBottom is true)
-  useEffect(() => {
-    if (!shouldScrollToBottom) return;
-
-    if (scrollRef.current && scrollAreaRef.current) {
-      const scrollContainer = scrollAreaRef.current.querySelector(
-        "[data-radix-scroll-area-viewport]"
+  if (items.length === 0) {
+    if (status === "loading") {
+      return (
+        <div role="status" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8">
+          <Loader2 aria-hidden="true" className="size-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading messages…</p>
+        </div>
       );
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
     }
-  }, [allMessages.length, selectedUser, shouldScrollToBottom]);
-
-  // Handle scroll to load more messages from DB
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLDivElement;
-    const isNearTop = target.scrollTop < 100;
-    const isNearBottom =
-      target.scrollHeight - target.scrollTop - target.clientHeight < 100;
-
-    // When user scrolls up, disable auto-scroll to bottom
-    if (!isNearBottom) {
-      setShouldScrollToBottom(false);
-    } else {
-      setShouldScrollToBottom(true);
-    }
-
-    // Fetch older messages from DB when near top
-    if (isNearTop && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  };
-
-  // Add this helper function to group messages by date
-  const groupMessagesByDate = (
-    messages: ExtendedChatMessage[]
-  ): MessageGroup[] => {
-    const groups: Record<string, ExtendedChatMessage[]> = {};
-
-    messages.forEach((message) => {
-      const date = new Date(message.timestamp).toDateString();
-      if (!groups[date]) {
-        groups[date] = [];
-      }
-      groups[date].push(message);
-    });
-
-    return Object.entries(groups).map(([date, messages]) => ({
-      date,
-      messages,
-    }));
-  };
-
-  if (!selectedUser) {
-    return <EmptyMessageState message="Select a user to start chatting" />;
-  }
-
-  const roomId = [currentUserId, selectedUser.uid].sort().join("_");
-
-  // Show loading state while fetching initial messages from DB
-  if (isLoadingDB) {
-    return (
-      <ScrollArea className="flex-1">
-        <div className="flex items-center justify-center h-full p-8">
-          <div className="text-center space-y-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-            <p className="text-sm text-muted-foreground">Loading messages...</p>
+    if (status === "error") {
+      return (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 p-3">
+            <AlertCircleIcon aria-hidden="true" className="size-6 text-destructive" />
           </div>
+          <p className="text-sm text-muted-foreground">Could not load the messages.</p>
+          <Button variant="outline" size="sm" onClick={chat.reload}>
+            Try Again
+          </Button>
         </div>
-      </ScrollArea>
-    );
-  }
-
-  // Show error state with retry option
-  if (isDBError) {
-    return (
-      <ScrollArea className="flex-1">
-        <div className="flex items-center justify-center h-full p-8">
-          <div className="text-center space-y-3">
-            <div className="bg-destructive/10 p-3 rounded-full w-12 h-12 flex items-center justify-center mx-auto">
-              <AlertCircleIcon className="h-6 w-6 text-destructive" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {dbError instanceof Error
-                ? dbError.message
-                : "Failed to load messages"}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              Try again
-            </Button>
-          </div>
-        </div>
-      </ScrollArea>
-    );
-  }
-
-  if (allMessages.length === 0) {
-    return (
-      <EmptyMessageState message="No messages yet. Start the conversation!" />
-    );
+      );
+    }
+    return <EmptyMessageState message="No messages yet. Start the conversation!" />;
   }
 
   return (
-    <ScrollArea
-      ref={scrollAreaRef}
-      className="flex-1"
-      onScrollCapture={handleScroll}
-    >
-      <div className="px-4 py-6">
-        {isFetchingNextPage && (
-          <div className="flex justify-center py-4">
-            <Button variant="ghost" size="sm" disabled>
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Loading more messages...
-            </Button>
-          </div>
-        )}
-        <div ref={scrollRef} className="space-y-6 max-w-3xl mx-auto">
-          {groupMessagesByDate(allMessages).map((group) => (
-            <div key={group.date} className="space-y-4">
-              <div className="sticky top-2 z-10">
-                <div className="relative">
+    <>
+      <ScrollArea
+        ref={areaRef}
+        className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[overflow-anchor:none]"
+        onScrollCapture={handleScroll}
+      >
+        <div className="px-4 py-6">
+          {hasOlder && status === "ready" && (
+            <div className="flex justify-center pb-4">
+              <Button variant="ghost" size="sm" disabled={isLoadingOlder} onClick={() => void loadOlder()}>
+                {isLoadingOlder && <Loader2 aria-hidden="true" className="animate-spin" />}
+                {isLoadingOlder ? "Loading Older Messages…" : "Load Older Messages"}
+              </Button>
+            </div>
+          )}
+          <div role="log" aria-label="Messages" className="mx-auto flex max-w-3xl flex-col gap-6">
+            {groupByDate(items).map((group) => (
+              <div key={group.date} className="flex flex-col gap-4">
+                <div className="sticky top-2 z-10">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center">
-                    <span className="bg-background px-3 text-xs text-muted-foreground rounded-full border shadow-xs">
+                    <span className="rounded-full border bg-background px-3 text-xs text-muted-foreground shadow-xs">
                       {formatMessageDate(group.date)}
                     </span>
                   </div>
                 </div>
+
+                <div className="flex flex-col gap-2">
+                  {group.items.map((item, index) =>
+                    item.senderId === null ? (
+                      <p key={item.id} className="text-center text-xs text-muted-foreground">
+                        {item.body}
+                      </p>
+                    ) : (
+                      <MessageBubble
+                        key={item.id}
+                        item={item}
+                        sender={personOf(item.senderId, room, directory)}
+                        isMine={item.senderId === clientId}
+                        showName={room?.type === "group" && item.senderId !== clientId}
+                        groupedWithPrevious={belongTogether(group.items[index - 1], item)}
+                        groupedWithNext={belongTogether(item, group.items[index + 1])}
+                        onEdit={(message) => setEditing({ message, body: message.body })}
+                        onDelete={setDeleting}
+                        onRetry={() => chat.retry(item.id)}
+                        onDiscard={() => chat.discard(item.id)}
+                      />
+                    ),
+                  )}
+                </div>
               </div>
-
-              <div className="space-y-2">
-                {group.messages.map((msg, msgIndex) => {
-                  const isCurrentUser = msg.fromId === currentUserId;
-                  const prevMsg = group.messages[msgIndex - 1];
-                  const nextMsg = group.messages[msgIndex + 1];
-
-                  const shouldGroupWithPrev =
-                    prevMsg &&
-                    prevMsg.fromId === msg.fromId &&
-                    new Date(msg.timestamp).getTime() -
-                      new Date(prevMsg.timestamp).getTime() <
-                      2 * 60 * 1000;
-
-                  const shouldGroupWithNext =
-                    nextMsg &&
-                    nextMsg.fromId === msg.fromId &&
-                    new Date(nextMsg.timestamp).getTime() -
-                      new Date(msg.timestamp).getTime() <
-                      2 * 60 * 1000;
-
-                  return (
-                    <MessageBubble
-                      key={msg.messageId}
-                      message={msg}
-                      isCurrentUser={isCurrentUser}
-                      selectedUser={selectedUser}
-                      showMetadata={!shouldGroupWithNext}
-                      shouldGroupWithPrev={shouldGroupWithPrev}
-                      shouldGroupWithNext={shouldGroupWithNext}
-                      deliveryStatus={messageStatuses}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-    </ScrollArea>
+      </ScrollArea>
+
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Message</DialogTitle>
+            <DialogDescription>Everyone in the conversation sees the change.</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            aria-label="Message text"
+            maxLength={8000}
+            className="max-h-60"
+            value={editing?.body ?? ""}
+            onChange={(event) => setEditing((current) => current && { ...current, body: event.target.value })}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button disabled={!editing?.body.trim()} onClick={() => void saveEdit()}>
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Its text is erased for everyone. You can’t undo this.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete Message</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

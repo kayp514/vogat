@@ -32,7 +32,7 @@ Current state, still to change:
 | --- | --- |
 | `app/` | App Router root. |
 | `app/(shell)/` | Shared shell (VGT-114): the layout requires the org and holds the voice (`@tern-secure/voice`), realtime, chat and React Query providers, the icon rail, the call overlay and the incoming-call card (`components/calls-chat/call-shell.tsx`). They stay mounted across soft navigations, so a call survives moving between `/` and `/admin`. |
-| `app/(shell)/page.tsx` | Calls and chat app at the org root (VGT-91, from dev-vogat-v1). Chat is hidden unless `NEXT_PUBLIC_FEATURE_CHAT=true`. Calls use the manual SIP settings dialog for now (VGT-104). |
+| `app/(shell)/page.tsx` | Calls and chat app at the org root (VGT-91, from dev-vogat-v1). Chat uses the rooms of `@tern-secure/chat`; names of people who never opened Vogat come from `GET /api/members` (VGT-100). The Contacts tab is hidden until VGT-101. Calls use the manual SIP settings dialog for now (VGT-104). |
 | `app/(shell)/admin/` | Customer admin under `/admin` (VGT-90): overview (`/admin`), dialplan, SIP trunks, users, settings, switch. The layout renders the admin sidebar and header next to the icon rail. |
 | `components/calls-chat/`, `lib/calls-chat/`, `ternsecure-realtime/` | Components, the saved SIP settings getter and the realtime client used by `app/(shell)`. SIP itself is in `packages/voice` (VGT-116). |
 | `app/onboarding/` | Creates a new organization for a signed-in user with no `pbx_users` row, then sends them to `https://<portalName>.<root domain>/`. A user who already has one is sent to their org's host. |
@@ -64,7 +64,7 @@ Copy `.env.example` to `.env` in this folder and fill it in. Never commit `.env`
 | Firebase Admin | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Verifying session cookies and Admin SDK calls on the server. |
 | Firebase client | `NEXT_PUBLIC_FIREBASE_*` | Firebase web config read by TernSecure. Must be the same Firebase project as the auth app. |
 | Sign-in URLs | `NEXT_PUBLIC_SIGN_IN_URL`, `NEXT_PUBLIC_SIGN_UP_URL` | Where the proxy sends signed-out users. In the target design, the auth app's `/sign-in`. |
-| Calls and chat | `NEXT_PUBLIC_FEATURE_CHAT`, `NEXT_PUBLIC_SOCKET_URL`, `TERNSECURE_REALTIME_SECRET` | Chat flag (off by default), the realtime server for presence and chat, and the app's secret on it. Only the token route (`app/api/ternsecure-realtime/token`) reads the secret; the browser gets a token that lasts 15 minutes. |
+| Calls and chat | `NEXT_PUBLIC_SOCKET_URL`, `TERNSECURE_REALTIME_SECRET` | The realtime server for presence and chat, and the app's secret on it. Only the token route (`app/api/ternsecure-realtime/token`) reads the secret; the browser gets a token that lasts 15 minutes. |
 | Root domain | `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_AUTH_PORT` | Base domain (`app.ternsecure.com`, or `app.localhost` in dev) and the auth app's dev port. The proxy resolves the org from `<portalName>.<root domain>`; `lib/hosts.ts` also derives the auth app's origin from them for `TernSecureProvider`. |
 | Services | `NEXT_PUBLIC_API_URL`, `REALTIME_VGT_URL`, `PUBSUB_SWITCH_PROVISIONING_TOPIC` | API base URL, realtime switch service, and the Pub/Sub topic for provisioning. |
 | SIP domain | `SIP_DOMAIN_SUFFIX` | Suffix of the SIP domain written at signup (`pbx_domains.name`). Optional; defaults to `app.ternsecure.com`. |

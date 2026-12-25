@@ -9,6 +9,8 @@ import { useChatStore } from './chat-context'
 export interface UseRooms {
   /** The user's rooms, latest activity first. */
   rooms: MyRoom[]
+  /** Other members who are typing, by room ID. */
+  typing: ReadonlyMap<string, string[]>
   status: LoadStatus
   error: ChatError | null
   hasMore: boolean
@@ -24,13 +26,14 @@ const getInitialState = () => initialChatState
 export function useRooms(): UseRooms {
   const store = useChatStore()
   const state = useSyncExternalStore(store.subscribe, store.getState, getInitialState)
-  const { roomList, roomsStatus, roomsError, hasMoreRooms, isLoadingMoreRooms } = state
+  const { roomList, typing, roomsStatus, roomsError, hasMoreRooms, isLoadingMoreRooms } = state
 
   useEffect(() => store.start(), [store])
 
   return useMemo(
     () => ({
       rooms: roomList,
+      typing,
       status: roomsStatus,
       error: roomsError,
       hasMore: hasMoreRooms,
@@ -38,6 +41,6 @@ export function useRooms(): UseRooms {
       loadMore: store.loadMoreRooms,
       setFavorite: store.setFavorite,
     }),
-    [store, roomList, roomsStatus, roomsError, hasMoreRooms, isLoadingMoreRooms]
+    [store, roomList, typing, roomsStatus, roomsError, hasMoreRooms, isLoadingMoreRooms]
   )
 }
