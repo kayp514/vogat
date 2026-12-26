@@ -25,7 +25,7 @@ export default withSentryConfig(nextConfig, {
 
   org: "lifesprintcare-solutions-inc",
 
-  project: "vgtpbx-clientui",
+  project: "vogat",
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,
