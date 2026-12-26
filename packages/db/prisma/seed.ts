@@ -1,4 +1,5 @@
-import { PrismaClient } from '../generated/client'
+import 'dotenv/config'
+import { createPrismaClient } from '../src/client'
 import { sipDomainFor } from '../src/sip-domain'
 import { DOMAIN_DEFAULTS } from '../../../apps/web/lib/db/types'
 import {
@@ -11,7 +12,7 @@ import varsDefaultsData from '../../../apps/web/lib/resources/pbx_vars.json'
 import modulesDefaultsData from '../../../apps/web/lib/resources/pbx_modules.json'
 import defaultSettingsData from '../../../apps/web/lib/resources/pbx_default_settings.json'
 
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 
 async function seed() {
   try {

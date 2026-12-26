@@ -18,11 +18,11 @@
 //   - pbx_sip_profile_settings `context`: switch-wide, not per organization (VGT-63).
 
 import 'dotenv/config'
-import { PrismaClient } from '../generated/client'
+import { createPrismaClient } from '../src/client'
 import { sipDomainFor, sipDomainSuffix } from '../src/sip-domain'
 
 const apply = process.argv.includes('--apply')
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 
 /** Known rows from the development database, by their current name. */
 const KNOWN_ROWS: Record<string, string> = {
