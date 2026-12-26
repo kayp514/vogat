@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { TernSecureProvider } from "@tern-secure/nextjs";
-import { AUTH_ORIGIN } from "@/lib/hosts";
+import { AUTH_API_URL } from "@/lib/hosts";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -36,7 +36,7 @@ export default function RootLayout({
           appName="VogatPBX"
           ternUIUrl="https://cdn.jsdelivr.net/npm/@tern-secure/auth@1.1.0-canary.v20261206204143/dist/ternsecure.browser.js"
           persistence="browserCookie"
-          apiUrl={AUTH_ORIGIN}
+          apiUrl={AUTH_API_URL}
           requiresVerification={false}
         >
           <ThemeProvider

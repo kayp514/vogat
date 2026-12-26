@@ -13,6 +13,14 @@ const AUTH_PORT = process.env.NEXT_PUBLIC_AUTH_PORT || "";
 export const AUTH_ORIGIN = `https://auth.${ROOT_DOMAIN}${AUTH_PORT ? `:${AUTH_PORT}` : ""}`;
 
 /**
+ * `apiUrl` for TernSecureProvider. The SDK uses a localhost value as is, but adds
+ * `https://` to any other one, so production needs the bare host (VGT-155).
+ */
+export const AUTH_API_URL = ROOT_DOMAIN.includes("localhost")
+  ? AUTH_ORIGIN
+  : new URL(AUTH_ORIGIN).host;
+
+/**
  * Domain the session cookie must be set on so every org host receives it.
  * Passed as `cookies.domain` in lib/auth.ts (supported since TernSecure canary v20261205173042, TAS-8).
  */

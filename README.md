@@ -154,12 +154,13 @@ Open `https://acme.app.localhost:3000`. Signed out, it redirects to `https://aut
 Both apps read the base domain from `NEXT_PUBLIC_ROOT_DOMAIN` through `lib/hosts.ts`. The two copies must stay in sync.
 
 - It defaults to `app.ternsecure.com`.
-- `AUTH_ORIGIN` (`https://auth.<root domain>[:NEXT_PUBLIC_AUTH_PORT]`) is the `apiUrl` passed to `TernSecureProvider` in both apps.
+- `AUTH_ORIGIN` (`https://auth.<root domain>[:NEXT_PUBLIC_AUTH_PORT]`) is the auth app's origin. The proxy builds the sign-in and sign-up URLs from it.
+- `AUTH_API_URL` is the `apiUrl` passed to `TernSecureProvider` in both apps: `AUTH_ORIGIN` on localhost, the bare host (`auth.app.ternsecure.com`) in production, because the SDK adds `https://` itself there (VGT-155).
 - In production, set `NEXT_PUBLIC_ROOT_DOMAIN=app.ternsecure.com` and leave `NEXT_PUBLIC_AUTH_PORT` empty.
 
 ### Known gaps
 
-- **Cross-origin calls to `/api/auth` are refused.** The customer app's `TernSecureProvider` calls the auth app's API (`apiUrl` is `AUTH_ORIGIN`) from another origin. In the TernSecure SDK (canary v20261205194300):
+- **Cross-origin calls to `/api/auth` are refused.** The customer app's `TernSecureProvider` calls the auth app's API (`apiUrl` is `AUTH_API_URL`) from another origin. In the TernSecure SDK (canary v20261205194300):
   - the allowed origins default to an empty list, so every cross-origin request gets `403 CORS_ORIGIN_NOT_ALLOWED`;
   - the preflight response sends the configured list joined into one `Access-Control-Allow-Origin` header instead of the request's origin, so only a single exact origin can work, never several entries or a pattern such as `*.app.ternsecure.com`; `*` cannot be used with cookies;
   - the actual `GET`/`POST` responses carry no `Access-Control-Allow-Origin` header at all.
