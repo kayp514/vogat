@@ -23,7 +23,7 @@ export default withSentryConfig(nextConfig, {
   // For all available options, see:
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/sourcemaps/uploading/bundler-plugin-options/
 
-  org: "lifesprintcare-solutions-inc",
+  org: "lifesprintcloud",
 
   project: "vogat",
 

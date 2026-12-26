@@ -53,7 +53,7 @@ export default function Page() {
           <a
             target="_blank"
             rel="noopener"
-            href="https://lifesprintcare-solutions-inc.sentry.io/issues/?project=4512666903445504"
+            href="https://lifesprintcloud.sentry.io/issues/?project=4512666903445504"
           >
             Issues Page
           </a>
