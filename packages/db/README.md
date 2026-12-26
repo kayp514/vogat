@@ -8,11 +8,12 @@ Install, Turborepo and repo conventions are in the [root README](../../README.md
 
 | Path | Contents |
 | --- | --- |
-| `prisma/schema.prisma` | The schema. Generates the client into `generated/client` (git-ignored). |
+| `prisma/schema.prisma` | The schema. Generates the client as TypeScript into `generated/client` (git-ignored). It holds no connection URL. |
 | `prisma/migrations/` | Migration history. Never edit a migration that has been applied. |
 | `prisma/seed.ts` | Development seed: roles, a default domain, switch defaults. Uses `upsert`, so it is safe to run again. |
 | `prisma.config.ts` | Prisma CLI config: schema and migrations paths, seed command, `DATABASE_URL`. |
 | `src/index.ts` | `import prisma, { createPrismaClient } from "@vogat/db"`. Server-only (`server-only`). |
+| `src/client.ts` | `createPrismaClient`, the only place that calls `new PrismaClient`. The seed and scripts import it directly, because `server-only` fails outside Next.js. |
 | `src/types.ts` | `import type { pbx_users, Prisma } from "@vogat/db/types"`. Generated model types only. |
 
 ## Who may use it
@@ -33,6 +34,14 @@ pnpm --filter @vogat/db typecheck     # tsc --noEmit
 ```
 
 `pnpm turbo db:generate` from the root does the same as the first line. `build` and `typecheck` in the apps run it first.
+
+## Prisma version
+
+Prisma 7 (VGT-94). `prisma`, `@prisma/client` and `@prisma/adapter-pg` are pinned to the same exact version; change them together. Do not install `prisma@latest`: that is Prisma 8, which has no matching `@prisma/client`.
+
+- The client uses the `prisma-client` generator and the `pg` driver adapter. There is no native query engine, so nothing has to be copied into a deployment (VGT-156).
+- The Prisma CLI needs Node 20.19+, 22.12+ or 24+. The repo uses Node 26.
+- `migrate dev` and `migrate reset` no longer run `prisma generate` or the seed. Run `db:generate` and `db:seed` yourself.
 
 ## DATABASE_URL
 
@@ -60,7 +69,8 @@ There are two places, one for each kind of use:
    pnpm --filter @vogat/db db:migrate --name vgt_<n>_short_description
    ```
 
-3. Commit the new folder under `prisma/migrations/` together with the schema change.
-4. If the change adds a required column or a new reference table, update `prisma/seed.ts` and run `db:seed` to check it. To test the seed from scratch, point `DATABASE_URL` at a throwaway local database and run `pnpm --filter @vogat/db exec prisma migrate reset`. It drops every table, so never run it against a shared database.
+3. Run `pnpm --filter @vogat/db db:generate` to update the client.
+4. Commit the new folder under `prisma/migrations/` together with the schema change.
+5. If the change adds a required column or a new reference table, update `prisma/seed.ts` and run `db:seed` to check it. To test the seed from scratch, point `DATABASE_URL` at a throwaway local database and run `pnpm --filter @vogat/db exec prisma migrate reset`, then `db:seed`. It drops every table, so never run it against a shared database.
 
 If `migrate dev` keeps proposing the same `ALTER` with no schema change, a `dbgenerated(...)` default probably does not match the form Postgres stores. Compare with `prisma migrate diff` and write the default the way Postgres prints it.
