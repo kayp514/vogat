@@ -36,7 +36,7 @@ export default function RootLayout({
       
           <TernSecureProvider
             appName="TernSecureAuth"
-            ternUIUrl="https://cdn.jsdelivr.net/npm/@tern-secure/auth@1.1.0-canary.v20261206204143/dist/ternsecure.browser.js"
+            ternUIUrl="https://cdn.jsdelivr.net/npm/@tern-secure/auth@1.1.0-canary.v20261227203033/dist/ternsecure.browser.js"
             persistence="browserCookie"
             apiUrl={AUTH_API_URL}
             requiresVerification={false}
