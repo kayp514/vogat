@@ -32,8 +32,8 @@ importers:
         specifier: 4.3.3
         version: 4.3.3
       '@tern-secure/nextjs':
-        specifier: 5.2.0-canary.v20261227203033
-        version: 5.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: 5.2.0-canary.v20261228044351
+        version: 5.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@types/node':
         specifier: ^26
         version: 26.6.11
@@ -165,14 +165,14 @@ importers:
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@tern-secure/backend':
-        specifier: 1.2.0-canary.v20261227203033
-        version: 1.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: 1.2.0-canary.v20261228044351
+        version: 1.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@tern-secure/chat':
         specifier: workspace:*
         version: link:../../packages/chat
       '@tern-secure/nextjs':
-        specifier: 5.2.0-canary.v20261227203033
-        version: 5.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.1.1(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: 5.2.0-canary.v20261228044351
+        version: 5.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.1.1(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@tern-secure/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
@@ -2812,16 +2812,16 @@ packages:
     resolution: {integrity: sha512-ldZXEhOBb8Is7xLs01fR3YEc3DERiz5silj8tnGkFZytt1abEvl/GhUmCE0PMLaMPTa3Jk4HbKmRlHmu+gCftg==}
     engines: {node: '>=12'}
 
-  '@tern-secure/backend@1.2.0-canary.v20261227203033':
-    resolution: {integrity: sha512-O6g63dN5nkPLPanXwX6/tX/Yw4rnYyJLcAMAVZdT/6NaQb0oP8iIPuBrnVHYmfO5VQ3oXMJNLGt3T9P83tJAbA==}
+  '@tern-secure/backend@1.2.0-canary.v20261228044351':
+    resolution: {integrity: sha512-HXpOgj/p3tPkBiwqu70xzSa2Kwc8bS1bgn7TXX2XNUxtnv0wNHfxpyPg8Ahj7u1tiaKfRlsNwNJmKdUEaSYSfQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@upstash/redis': ^1.35.2
       firebase-admin: ^12.7.0
       firebase-functions: ^6.1.2
 
-  '@tern-secure/nextjs@5.2.0-canary.v20261227203033':
-    resolution: {integrity: sha512-uwmmcOnt0oujaQSEJUkv1ysS2XO2YMVbbEAkjGkzJecR7FxV9soxdX8w5Cszu65GdcoEW/Pf5xonda+yVojKmA==}
+  '@tern-secure/nextjs@5.2.0-canary.v20261228044351':
+    resolution: {integrity: sha512-Ibd/cpW7NOW28KwXUMnJnT5CWEs4Mke9Qxsh7aNBu8eWkgA+jlOfwqV9V+3vDLfmHHAf4D3phK6Me67GH+cIVw==}
     engines: {node: '>=20'}
     peerDependencies:
       firebase: ^12.15.0
@@ -2829,15 +2829,15 @@ packages:
       react: ^19.0.0 || ~19.0.3 || ~19.1.4  || ~19.2.3 || ~19.3.0-0
       react-dom: ^19.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3  || ~19.3.0-0
 
-  '@tern-secure/react@1.2.0-canary.v20261227203033':
-    resolution: {integrity: sha512-zrA/rs4HhJFXUupfVfYIdt/CZBoGOsPm7tqfLOG7hJdFua56r+84czd+9HPOy7A0r5TFQkhcYbGr8TCs4wQ1OA==}
+  '@tern-secure/react@1.2.0-canary.v20261228044351':
+    resolution: {integrity: sha512-HcrTtkAH+YPKLqLNNYzVrOXKBDEAUx5LrIYKNGxVrefWkWFJJ36wxiiy3MDSIB3HIXZcQjgKOKb3+lcxwTZ0Og==}
     peerDependencies:
       firebase: ^12.15.0
       react: ^19.0.0 || ~19.0.3 || ~19.1.4  || ~19.2.3 || ~19.3.0-0
       react-dom: ^19.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3  || ~19.3.0-0
 
-  '@tern-secure/shared@1.3.0-canary.v20261227203033':
-    resolution: {integrity: sha512-VH3zhEGtYwPK6IFDdIBHZcTlqKtlAR3Fu3HCkwsyOMHSMUY7cBCh+w+O8L+xyWFRvU+YVjBR+PPinLJDTK0j4A==}
+  '@tern-secure/shared@1.3.0-canary.v20261228044351':
+    resolution: {integrity: sha512-4miVSON52hFOCZuEQ/ilrR8K4k5buE2eI0G1LGxTYUWDk8Nz9Aui2RQ9kLwyKcbujZDLivMfxUSw/R/GQW7QqQ==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19.0.0 || ~19.0.3 || ~19.1.4  || ~19.2.3 || ~19.3.0-0
@@ -2848,8 +2848,8 @@ packages:
       react-dom:
         optional: true
 
-  '@tern-secure/types@1.1.0-canary.v20261227203033':
-    resolution: {integrity: sha512-lXtMmdsYd3iS+MJHrRHg1YDeWqSMiawGaGUwqF2S3DcRzFO6qy6psYXkqKgrWyIoPc8WL5JX6ccmZzZaSSEoIQ==}
+  '@tern-secure/types@1.1.0-canary.v20261228044351':
+    resolution: {integrity: sha512-CoDGhOQIio0tyosyyG0X3t7vThI9n0TdXuTUbHyrBCOrCIWsIc/UIIZkrIbY4CMGBqomeoXJjsc9E8Uo5ihvEA==}
     engines: {node: '>=20'}
 
   '@tootallnate/once@2.0.1':
@@ -8289,10 +8289,10 @@ snapshots:
 
   '@tanstack/table-core@8.21.3': {}
 
-  '@tern-secure/backend@1.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@tern-secure/backend@1.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       '@upstash/redis': 1.41.0
       cookie: 1.0.2
       firebase-admin: 12.7.0
@@ -8303,10 +8303,10 @@ snapshots:
       - react
       - react-dom
 
-  '@tern-secure/backend@1.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@tern-secure/backend@1.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       '@upstash/redis': 1.41.0
       cookie: 1.0.2
       firebase-admin: 12.7.0
@@ -8317,12 +8317,12 @@ snapshots:
       - react
       - react-dom
 
-  '@tern-secure/nextjs@5.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.1.1(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@tern-secure/nextjs@5.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.1.1(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@tern-secure/backend': 1.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@tern-secure/react': 1.2.0-canary.v20261227203033(firebase@12.19.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/backend': 1.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@tern-secure/react': 1.2.0-canary.v20261228044351(firebase@12.19.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       firebase: 12.19.0
       jose: 5.10.0
       next: 16.1.1(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -8335,12 +8335,12 @@ snapshots:
       - firebase-admin
       - firebase-functions
 
-  '@tern-secure/nextjs@5.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@tern-secure/nextjs@5.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(firebase@12.19.0)(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tern-secure/backend': 1.2.0-canary.v20261227203033(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tern-secure/react': 1.2.0-canary.v20261227203033(firebase@12.19.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/backend': 1.2.0-canary.v20261228044351(@upstash/redis@1.41.0)(firebase-admin@12.7.0)(firebase-functions@6.6.0(firebase-admin@12.7.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tern-secure/react': 1.2.0-canary.v20261228044351(firebase@12.19.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       firebase: 12.19.0
       jose: 5.10.0
       next: 16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -8353,27 +8353,27 @@ snapshots:
       - firebase-admin
       - firebase-functions
 
-  '@tern-secure/react@1.2.0-canary.v20261227203033(firebase@12.19.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@tern-secure/react@1.2.0-canary.v20261228044351(firebase@12.19.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       firebase: 12.19.0
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
       tslib: 2.8.1
 
-  '@tern-secure/react@1.2.0-canary.v20261227203033(firebase@12.19.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@tern-secure/react@1.2.0-canary.v20261228044351(firebase@12.19.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tern-secure/shared': 1.3.0-canary.v20261227203033(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/shared': 1.3.0-canary.v20261228044351(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       firebase: 12.19.0
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
       tslib: 2.8.1
 
-  '@tern-secure/shared@1.3.0-canary.v20261227203033(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@tern-secure/shared@1.3.0-canary.v20261228044351(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       dequal: 2.0.3
       glob-to-regexp: 0.4.1
       js-cookie: 3.0.8
@@ -8382,9 +8382,9 @@ snapshots:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
-  '@tern-secure/shared@1.3.0-canary.v20261227203033(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@tern-secure/shared@1.3.0-canary.v20261228044351(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tern-secure/types': 1.1.0-canary.v20261227203033
+      '@tern-secure/types': 1.1.0-canary.v20261228044351
       dequal: 2.0.3
       glob-to-regexp: 0.4.1
       js-cookie: 3.0.8
@@ -8393,7 +8393,7 @@ snapshots:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
-  '@tern-secure/types@1.1.0-canary.v20261227203033': {}
+  '@tern-secure/types@1.1.0-canary.v20261228044351': {}
 
   '@tootallnate/once@2.0.1':
     optional: true
