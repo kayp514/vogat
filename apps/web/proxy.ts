@@ -1,13 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { notFound } from 'next/navigation';
 import { ternSecureProxy, createRouteMatcher } from '@tern-secure/nextjs/server';
 import { authCookies } from '@/lib/auth';
 import { AUTH_ORIGIN } from '@/lib/hosts';
+import { hasOrgAccessCached } from '@/lib/access';
 import { ORG_HEADER, encodeOrg } from '@/lib/org-header';
 import { getOrgByHost } from '@/lib/org-host';
 
 const publicPaths = createRouteMatcher([
-    "/unauthorized",
     "/api/auth/(.*)",
     "/__/auth/(.*)",
     "/__/firebase/(.*)",
@@ -15,7 +15,14 @@ const publicPaths = createRouteMatcher([
 
 // Checks the session itself, so that a signed-out client gets a 401.
 // `auth.protect` would redirect it to the sign-in page.
+// It also checks the membership itself, without the cache.
 const answersSignedOut = createRouteMatcher(["/api/ternsecure-realtime/token"]);
+
+// Needs a session but no membership: the user accepts an invite to become a
+// member (the page is not built yet).
+const skipAccessCheck = createRouteMatcher(["/accept-invite"]);
+
+const apiPaths = createRouteMatcher(["/api/(.*)", "/trpc/(.*)"]);
 
 // Sign-in and sign-up live on the auth app (VGT-21); these paths only redirect there.
 const authPages = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
@@ -44,6 +51,7 @@ export default ternSecureProxy(async (auth, request) => {
 
     // Resolve the organization from the host (VGT-14): `<portalName>.<ROOT_DOMAIN>`.
     // The bare root domain and the auth host are never an organization.
+    let orgId: string | null = null;
     if (!skipOrgResolution(request)) {
         const { host, org } = await getOrgByHost(request);
         if (host.kind === 'unknown') {
@@ -54,6 +62,7 @@ export default ternSecureProxy(async (auth, request) => {
                 notFound();
             }
             requestHeaders.set(ORG_HEADER, encodeOrg(org));
+            orgId = org.id;
         }
         if (authPages(request)) {
             const isSignUp = request.nextUrl.pathname.startsWith('/sign-up');
@@ -71,7 +80,13 @@ export default ternSecureProxy(async (auth, request) => {
     }
 
     if (!publicPaths(request) && !answersSignedOut(request)) {
-        await auth.protect();
+        const { userId } = await auth.protect();
+        // The session cookie is shared by every organization host, so a session
+        // alone is not enough: the user must be an active member or guest of
+        // this organization (VGT-55).
+        if (orgId && !skipAccessCheck(request) && !(await hasOrgAccessCached(orgId, userId))) {
+            return noAccess(request, requestHeaders);
+        }
     }
 
     return NextResponse.next({ request: { headers: requestHeaders } });
@@ -104,6 +119,26 @@ export default ternSecureProxy(async (auth, request) => {
         signInUrl: orgSignInUrl(org.firebaseTenantId),
     };
 });
+
+/**
+ * Answers a signed-in user who has no access to the organization. A page request
+ * shows the no-access page at the same address, so there is no redirect that
+ * could loop. Anything else is refused here: a server action posted to a page
+ * would still run if the request were rewritten.
+ */
+function noAccess(request: NextRequest, requestHeaders: Headers): NextResponse {
+    const isPage = (request.method === 'GET' || request.method === 'HEAD') && !apiPaths(request);
+    if (!isPage) {
+        return NextResponse.json(
+            { error: 'You do not have access to this organization' },
+            { status: 403 },
+        );
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = '/no-access';
+    url.search = '';
+    return NextResponse.rewrite(url, { status: 403, request: { headers: requestHeaders } });
+}
 
 /** The auth app's sign-in URL with the organization's tenant as `org_id` (VGT-56). */
 function orgSignInUrl(firebaseTenantId: string | null): string {

@@ -51,13 +51,14 @@ export async function getPortalNameByUserId(uid: string): Promise<string | null>
 /**
  * Organizations a user belongs to, by Firebase uid: one `pbx_users` row per
  * organization. Used by the org switcher (VGT-75). Disabled organizations are
- * left out because the proxy does not serve their host.
+ * left out because the proxy does not serve their host, and so are those where
+ * the user is not active because the proxy refuses them (VGT-55).
  */
 export async function listOrgsForUser(
     uid: string,
 ): Promise<{ id: string; portalName: string }[]> {
     const rows = await prisma.pbx_users.findMany({
-        where: { firebaseUid: uid, pbx_domains: { disabled: false } },
+        where: { firebaseUid: uid, status: 'active', pbx_domains: { disabled: false } },
         select: { pbx_domains: { select: { id: true, portalName: true } } },
         orderBy: { pbx_domains: { portalName: 'asc' } },
     });

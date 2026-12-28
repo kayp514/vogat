@@ -38,7 +38,7 @@ vogat/
 4. The auth app redirects to `redirect_url`. The browser sends the cookie to `acme.app.ternsecure.com`.
 5. The customer app's proxy verifies the cookie and checks that the user is a member or guest of the org. Server pages and actions check again.
 
-Several steps are not built yet. Some wait on TernSecure SDK changes: the redirect allow-list ([TAS-6](https://lifesprintcare.atlassian.net/browse/TAS-6)) and the per-request tenant ([TAS-9](https://lifesprintcare.atlassian.net/browse/TAS-9)). The cookie domain is done (TAS-8, VGT-60). The org is resolved from the host (VGT-14); the member or guest access check is still to come (VGT-16, VGT-55). See spike sections 5.2 to 5.5.
+Several steps are not built yet. Some wait on TernSecure SDK changes: the redirect allow-list ([TAS-6](https://lifesprintcare.atlassian.net/browse/TAS-6)) and the per-request tenant ([TAS-9](https://lifesprintcare.atlassian.net/browse/TAS-9)). The cookie domain is done (TAS-8, VGT-60). The org is resolved from the host (VGT-14); the proxy checks that the user is an active member or guest of it (VGT-16, VGT-55). See spike sections 5.2 to 5.5.
 
 ## Prerequisites
 
