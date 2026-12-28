@@ -1,5 +1,5 @@
 import { classifyHost, type HostKind } from "@/lib/org-label";
-import { findOrgByPortalName } from "@/lib/db/org";
+import { findOrgCached } from "@/lib/access";
 import type { ResolvedOrg } from "@/lib/org-header";
 
 export type HostOrg = {
@@ -10,7 +10,7 @@ export type HostOrg = {
 
 // The proxy options callback and the proxy handler both need the organization
 // for the same request. Keyed by the request object so the lookup runs once.
-// A cache across requests is VGT-55.
+// lib/access.ts caches the organization across requests (VGT-55).
 const perRequest = new WeakMap<Request, Promise<HostOrg>>();
 
 /**
@@ -29,5 +29,5 @@ export function getOrgByHost(request: Request): Promise<HostOrg> {
 async function resolve(hostHeader: string | null): Promise<HostOrg> {
   const host = classifyHost(hostHeader);
   if (host.kind !== "org") return { host, org: null };
-  return { host, org: await findOrgByPortalName(host.label) };
+  return { host, org: await findOrgCached(host.label) };
 }
