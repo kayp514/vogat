@@ -184,6 +184,13 @@ Turborepo runs tasks in strict environment mode: a task only sees the variables 
 - When code starts reading a new server variable, add it there. Otherwise it is empty in builds run through Turborepo, and Vercel warns that it is "missing from turbo.json".
 - `prisma generate` (`db:generate`) does not need `DATABASE_URL`. Only `db:migrate` and `db:seed` connect to the database (VGT-66).
 
+### Vercel build of the customer app
+
+`apps/web/vercel.json` sets the build command of the Vercel project `vogat` to `apps/web/scripts/vercel-build.sh`:
+
+- On the `staging` branch, it applies the migrations to the staging database and then builds. It stops if `DATABASE_URL` (pooled address) or `MIGRATE_DATABASE_URL` (direct address) is missing, or if they are not the same database.
+- On every other branch, including `main`, it only builds. Production migrations are applied by hand.
+
 ## Planned, not created yet
 
 No empty packages are created for these:
