@@ -27,7 +27,7 @@
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck", "^db:generate"]
+      "dependsOn": ["^typecheck", "db:generate", "^db:generate"]
     },
     "lint": {
       "dependsOn": ["^lint"]

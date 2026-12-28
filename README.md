@@ -172,7 +172,7 @@ No longer gaps: the session cookie is shared on `.app.localhost` (`.app.ternsecu
 
 `turbo.json` defines the tasks `build`, `dev`, `lint`, `typecheck` and `db:generate`:
 
-- `build` and `typecheck` depend on `^db:generate`, so the Prisma client in `@vogat/db` is generated before any app that uses it is built or type-checked.
+- `build` and `typecheck` depend on `^db:generate`, so the Prisma client in `@vogat/db` is generated before any app that uses it is built or type-checked. `typecheck` also depends on `db:generate`, because `@vogat/db` checks its own types against the client.
 - `db:generate` is cached on `prisma/schema.prisma` and `prisma.config.ts`.
 - `dev` is persistent and never cached.
 
