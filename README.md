@@ -191,6 +191,51 @@ Turborepo runs tasks in strict environment mode: a task only sees the variables 
 - On the `staging` branch, it applies the migrations to the staging database and then builds. It stops if `DATABASE_URL` (pooled address) or `MIGRATE_DATABASE_URL` (direct address) is missing, or if they are not the same database.
 - On every other branch, including `main`, it only builds. Production migrations are applied by hand.
 
+## Staging
+
+Staging is the `staging` branch, deployed by Vercel to `app.staging.ternsecure.com`, with the auth app at `auth.app.staging.ternsecure.com`. It has its own database. Every staging address asks for a Vercel login first. Setup, variables and common problems: [Vogat staging environment](https://lifesprintcare.atlassian.net/wiki/spaces/ICII/pages/21922039).
+
+**Never merge `staging` into `main` or into a feature branch.** It holds work that is not approved yet. A feature reaches production only through its own pull request to `main`.
+
+### Test a change
+
+1. Create the feature branch from `main` and open a pull request to `main`.
+2. Merge the feature branch into `staging`:
+
+   ```bash
+   git fetch origin
+   git switch staging
+   git pull --ff-only
+   git merge --no-ff origin/feature/VGT-<n>-short-description
+   git push origin staging
+   ```
+
+3. Wait for Vercel. The build of `vogat` applies new migrations to the staging database first.
+4. Test. Make fixes on the feature branch, then merge it into `staging` again.
+5. Once approved, apply the production migration if there is one, then merge the pull request into `main`.
+
+Vercel skips a project that the push does not affect. To deploy it anyway, use **Deployments > Create Deployment** in that project and enter `staging`.
+
+Staging and production share one Firebase project. Never copy organizations or users from production: deleting a copied user on staging would delete the real account.
+
+### Reset staging
+
+Reset after a release, or when staging is in a bad state. This removes every unfinished feature from `staging`, so tell the other developers first. It needs admin rights on the repository.
+
+1. In Neon, open the branch `staging` and choose **Reset from parent**. Its data is replaced by `staging-base`, which holds the test organizations.
+2. Put the Git branch back on `main`, plus one empty commit. Without that commit, Vercel can reuse the deployment of `main` and not build staging:
+
+   ```bash
+   git fetch origin
+   NEW=$(git commit-tree "origin/main^{tree}" -p origin/main -m "Reset staging to main")
+   git push --force-with-lease origin "$NEW:refs/heads/staging"
+   ```
+
+3. If Vercel skips `vogat-auth` and the reset removed a change to it, deploy it by hand.
+4. Merge the features that are still being tested into `staging` again. In a clone that already has `staging`, first run `git fetch origin && git switch staging && git reset --hard origin/staging`, which discards local commits on `staging`.
+
+After a release with a migration, also run `prisma migrate deploy` on `staging-base`, so the next reset starts from the current schema.
+
 ## Planned, not created yet
 
 No empty packages are created for these:
