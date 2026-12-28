@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { decodeOrg } from "@/lib/org-header";
 
-const { protect, domainFindUnique, userFindUnique } = vi.hoisted(() => {
+const { auth, protect, domainFindUnique, userFindUnique } = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_ROOT_DOMAIN = "app.example";
   // Each test sets its own rows, so nothing may stay cached between them.
   process.env.ORG_ACCESS_CACHE_SECONDS = "0";
-  return { protect: vi.fn(), domainFindUnique: vi.fn(), userFindUnique: vi.fn() };
+  return { auth: vi.fn(), protect: vi.fn(), domainFindUnique: vi.fn(), userFindUnique: vi.fn() };
 });
 vi.mock("@tern-secure/nextjs/server", async (importActual) => ({
   createRouteMatcher: (await importActual<typeof import("@tern-secure/nextjs/server")>())
     .createRouteMatcher,
   ternSecureProxy: (handler: (auth: unknown, request: NextRequest) => unknown) =>
-    (request: NextRequest) => handler({ protect }, request),
+    (request: NextRequest) => handler(Object.assign(auth, { protect }), request),
 }));
 vi.mock("@vogat/db", () => ({
   default: {
@@ -35,6 +35,7 @@ const rewrittenTo = (response: Response) => response.headers.get("x-middleware-r
 
 beforeEach(() => {
   vi.resetAllMocks();
+  auth.mockResolvedValue({ userId: "ann" });
   protect.mockResolvedValue({ userId: "ann" });
   domainFindUnique.mockResolvedValue(org);
   userFindUnique.mockResolvedValue(null);
@@ -109,5 +110,44 @@ describe("proxy access check", () => {
   it("does not check the access on the root host, which has no organization", async () => {
     expect(passes(await send("/onboarding", {}, "app.example"))).toBe(true);
     expect(userFindUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy answer to a refused server action", () => {
+  const action = { method: "POST", headers: { "next-action": "abc" } };
+
+  it("reloads the page when there is no session, so that the page request goes to sign-in", async () => {
+    auth.mockResolvedValue({ userId: null });
+    const response = await send("/admin/users?tab=a;b", action);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("x-action-redirect")).toBe("/admin/users?tab=a%3Bb;replace");
+    // The browser shows the text only for exactly this content type.
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(await response.text()).toBe("Your session has ended. Sign in again.");
+    expect(rewrittenTo(response)).toBeNull();
+    expect(protect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["unknown", null, "acme.app.example"],
+    ["disabled", { ...org, disabled: true }, "acme.app.example"],
+    ["not an organization host", null, "other.example"],
+  ])("answers 404 without a rewrite when the organization is %s", async (_, row, host) => {
+    domainFindUnique.mockResolvedValue(row);
+    const response = await send("/admin", action, host);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("x-action-redirect")).toBe("/admin;replace");
+    expect(rewrittenTo(response)).toBeNull();
+  });
+
+  it("lets the action of a signed-in member through", async () => {
+    userFindUnique.mockResolvedValue({ status: "active" });
+    expect(passes(await send("/admin", action))).toBe(true);
+  });
+
+  it("still sends a signed-out page request to protect", async () => {
+    auth.mockResolvedValue({ userId: null });
+    protect.mockRejectedValue(new Error("redirect to sign-in"));
+    await expect(send("/admin")).rejects.toThrow("redirect to sign-in");
   });
 });
