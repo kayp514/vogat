@@ -31,6 +31,7 @@ The session cookie is shared by every org host, so `proxy.ts` also checks for an
 
 - The proxy remembers for 60 seconds that an org is enabled and that a user has access. Set `ORG_ACCESS_CACHE_SECONDS` to change it; `0` turns it off.
 - Removing a guest or member, or disabling an org, takes effect within that time. Adding one takes effect at once, because "no access" and "unknown org" are never remembered.
+- A server action sent after the session has ended, or for an unknown or disabled org, is refused and the browser reloads the page, which leads to sign-in or the not-found page (VGT-169).
 - In layouts, route handlers and server actions, call `isActiveMember` (`lib/db/membership.ts`), which always reads the database.
 - The check does not look at the role: every active member and guest passes. The admin guard is VGT-93.
 - `/accept-invite`, `/api/auth` and the FreeSWITCH routes skip it. `/api/ternsecure-realtime/token` does its own check.

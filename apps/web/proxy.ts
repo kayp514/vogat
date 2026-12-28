@@ -54,6 +54,10 @@ export default ternSecureProxy(async (auth, request) => {
     let orgId: string | null = null;
     if (!skipOrgResolution(request)) {
         const { host, org } = await getOrgByHost(request);
+        const orgNotFound = host.kind === 'unknown' || (host.kind === 'org' && (!org || org.disabled));
+        if (orgNotFound && isServerAction(request)) {
+            return refuseServerAction(request, 404, 'Organization not found.');
+        }
         if (host.kind === 'unknown') {
             notFound();
         }
@@ -80,6 +84,9 @@ export default ternSecureProxy(async (auth, request) => {
     }
 
     if (!publicPaths(request) && !answersSignedOut(request)) {
+        if (isServerAction(request) && !(await auth()).userId) {
+            return refuseServerAction(request, 401, 'Your session has ended. Sign in again.');
+        }
         const { userId } = await auth.protect();
         // The session cookie is shared by every organization host, so a session
         // alone is not enough: the user must be an active member or guest of
@@ -119,6 +126,38 @@ export default ternSecureProxy(async (auth, request) => {
         signInUrl: orgSignInUrl(org.firebaseTenantId),
     };
 });
+
+/** True for a server action called from the browser's JavaScript. */
+function isServerAction(request: NextRequest): boolean {
+    return request.method === 'POST' && request.headers.has('next-action');
+}
+
+/**
+ * Refuses a server action and makes the browser load the current page again
+ * (VGT-169). That request goes through this proxy as a page: it renews the
+ * session if that is still possible, and otherwise redirects to sign-in or shows
+ * the not-found page.
+ *
+ * `notFound()` and `auth.protect()` must not answer a server action: they rewrite
+ * to a page that does not exist, and Next.js then forwards the action to its own
+ * page, through this proxy again. On Next.js 16.1.1 that never ended.
+ *
+ * `x-action-redirect` is the header Next.js uses for `redirect()` in an action.
+ * It is not documented. Without it, the action fails with `message`.
+ */
+function refuseServerAction(request: NextRequest, status: number, message: string): NextResponse {
+    const { pathname, search } = request.nextUrl;
+    // Next.js reads the redirect type after the first `;`.
+    const currentPage = `${pathname}${search}`.replaceAll(';', '%3B');
+    return new NextResponse(message, {
+        status,
+        headers: {
+            'content-type': 'text/plain',
+            'cache-control': 'no-store',
+            'x-action-redirect': `${currentPage};replace`,
+        },
+    });
+}
 
 /**
  * Answers a signed-in user who has no access to the organization. A page request
