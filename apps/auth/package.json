@@ -6,7 +6,8 @@
     "dev": "next dev -p 5001 --experimental-https --experimental-https-key ../../certs/app.localhost-key.pem --experimental-https-cert ../../certs/app.localhost.pem",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.4.6",
