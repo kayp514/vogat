@@ -1,10 +1,21 @@
 "use server";
 
+import { auth } from "@tern-secure/nextjs/server";
 import prisma from "@vogat/db";
 import { sipDomainFor } from "@vogat/db/sip-domain";
-import { labelProblem } from "@/lib/org-label";
+import { labelProblem, nameProblem } from "@/lib/org-label";
+import {
+  copyUserToTenant,
+  createOrgTenant,
+  deleteDefaultPoolUser,
+  deleteOrgTenant,
+  getDefaultPoolUser,
+  startTenantSession,
+} from "@/lib/org-tenant";
+import { passwordProblem } from "@/lib/password";
 import { getCurrentOrg } from "@/lib/org";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import {
   createNextSessionCookie,
@@ -62,11 +73,10 @@ export async function addExtension(formData: FormData) {
 }
 
 interface OnboardingInput {
-  uid: string;
-  email: string;
-  tenantId: string;
   companyName: string;
   domain: string;
+  /** Password of the first admin in the new organization. */
+  password: string;
 }
 
 interface OnboardingResult {
@@ -89,35 +99,105 @@ interface OnboardingResult {
   };
 }
 
+/**
+ * Creates an organization with its own Firebase tenant and makes the signed-in
+ * user its first admin (VGT-27).
+ *
+ * Firebase and Postgres cannot share a transaction, so the order matters: the
+ * tenant first, then the database rows, and the tenant is deleted if a step
+ * fails. The account in the default pool is deleted last, so until then the user
+ * can always try again.
+ */
 export async function completeOnboarding(
   input: OnboardingInput,
 ): Promise<OnboardingResult> {
+  // Who the first admin is comes from the session, never from the browser (VGT-27).
+  const { userId } = await auth();
+  if (!userId) {
+    return {
+      success: false,
+      error: { message: "Your session has ended. Sign in again.", code: 401 },
+    };
+  }
+
+  const badName = nameProblem(input.companyName);
+  if (badName) {
+    return { success: false, error: { message: badName, code: 400 } };
+  }
+  const companyName = input.companyName.trim();
+
   // The label is the web host label (portalName) and the start of the SIP
   // domain (name). See lib/org-label.ts and @vogat/db/sip-domain (VGT-14).
-  const label = input.domain.trim().toLowerCase();
+  const label = String(input.domain).trim().toLowerCase();
   const problem = labelProblem(label);
   if (problem) {
     return { success: false, error: { message: problem, code: 400 } };
   }
   const sipDomain = sipDomainFor(label);
 
-  try {
-    const existingDomain = await prisma.pbx_domains.findFirst({
-      where: {
-        OR: [{ name: sipDomain }, { portalName: label }],
-      },
-    });
+  const weakPassword = passwordProblem(input.password);
+  if (weakPassword) {
+    return { success: false, error: { message: weakPassword, code: 400 } };
+  }
 
+  // Set while a failure must still delete the tenant.
+  let unusedTenantId: string | undefined;
+
+  try {
+    // Independent reads, so they run together.
+    const [membership, adminRole, existingDomain, user] = await Promise.all([
+      // /onboarding sends a member to their organization, but this action can be
+      // called without the page.
+      prisma.pbx_users.findFirst({
+        where: { firebaseUid: userId },
+        select: { id: true },
+      }),
+      // Created by the seed (packages/db/prisma/seed.ts).
+      prisma.auth_group.findUnique({
+        where: { name: "admin" },
+        select: { id: true },
+      }),
+      prisma.pbx_domains.findFirst({
+        where: { OR: [{ name: sipDomain }, { portalName: label }] },
+        select: { id: true },
+      }),
+      getDefaultPoolUser(userId),
+    ]);
+
+    if (membership) {
+      return {
+        success: false,
+        error: { message: "You already belong to an organization.", code: 409 },
+      };
+    }
+    if (!adminRole) {
+      throw new Error("The admin role is missing. Run the database seed.");
+    }
     if (existingDomain) {
       return {
         success: false,
         error: {
           message:
-            "This domain is already taken. Please choose a different one.",
+            "This web address is already taken. Go back and choose a different name.",
           code: 409,
         },
       };
     }
+    if (!user) {
+      return {
+        success: false,
+        error: {
+          message:
+            "This account cannot create an organization. Sign up with your email address first.",
+          code: 403,
+        },
+      };
+    }
+    const { email } = user;
+
+    const tenantId = await createOrgTenant(label);
+    unusedTenantId = tenantId;
+    await copyUserToTenant(user, tenantId, input.password);
 
     const result = await prisma.$transaction(async (tx) => {
       const pbxDomain = await tx.pbx_domains.create({
@@ -127,10 +207,8 @@ export async function completeOnboarding(
           portalName: label,
           disabled: false,
           updatedBy: "system",
-          description: `PBX domain for ${input.companyName}`,
-          // TODO(VGT-27): create the Firebase tenant for this organization
-          // first and store its ID here. Delete the tenant if this write fails.
-          firebaseTenantId: input.tenantId,
+          description: `PBX domain for ${companyName}`,
+          firebaseTenantId: tenantId,
         },
       });
 
@@ -142,11 +220,11 @@ export async function completeOnboarding(
           domainId: pbxDomain.id,
           // Reference only. Nothing routes on it (VGT-19).
           slug: label,
-          displayName: input.companyName,
+          displayName: companyName,
           plan: "basic",
           maxUsers: 5,
           maxExtensions: 10,
-          billingEmail: input.email,
+          billingEmail: email,
           billingCycle: "monthly",
           status: "trialing",
           trialEndsAt,
@@ -156,47 +234,59 @@ export async function completeOnboarding(
       await tx.pbx_users.create({
         data: {
           user_uuid: crypto.randomUUID(),
-          username: input.email.split("@")[0],
-          email: input.email,
+          username: email.split("@")[0],
+          email,
           status: "active",
           updatedBy: "system",
           domainId: pbxDomain.id,
-          firebaseUid: input.uid,
-          homeTenantId: input.tenantId,
+          firebaseUid: userId,
+          homeTenantId: tenantId,
           userType: "member",
-          // TODO(VGT-27): the first user of a domain gets the admin role.
+          groupId: adminRole.id,
         },
       });
 
       return { pbxDomain };
     });
+    unusedTenantId = undefined;
 
+    // The organization exists now, so nothing below may report a failure. If the
+    // new session cannot be created, the old one still works, because the user ID
+    // is the same. Keep the default account then: deleting it would end that session.
     try {
-      await publishSwitchProvisioning({
-        domainId: result.pbxDomain.id,
-        slug: label,
-        tenantId: input.tenantId,
-      });
-      console.log(
-        "Switch provisioning message published for domain:",
-        result.pbxDomain.id,
-      );
-    } catch (pubsubError) {
-      // Log but don't fail onboarding if Pub/Sub publish fails
-      // The provisioning can be retried manually or via a background job
+      await startTenantSession(userId, tenantId);
+      await deleteDefaultPoolUser(userId);
+    } catch (error) {
       console.error(
-        "Failed to publish switch provisioning message:",
-        pubsubError,
+        `Onboarding: could not finish moving the user to tenant ${tenantId}:`,
+        error,
       );
     }
+
+    // Runs after the response, so the user does not wait for it. A failure is
+    // only logged: provisioning can be started again from the admin pages.
+    after(async () => {
+      try {
+        await publishSwitchProvisioning({
+          domainId: result.pbxDomain.id,
+          slug: label,
+          tenantId,
+        });
+      } catch (pubsubError) {
+        console.error(
+          "Failed to publish switch provisioning message:",
+          pubsubError,
+        );
+      }
+    });
 
     return {
       success: true,
       portalName: label,
       data: {
         tenant: {
-          id: input.tenantId,
-          name: input.companyName,
+          id: tenantId,
+          name: companyName,
         },
         domain: {
           id: result.pbxDomain.id,
@@ -206,6 +296,17 @@ export async function completeOnboarding(
     };
   } catch (error) {
     console.error("Onboarding error:", error);
+
+    if (unusedTenantId) {
+      try {
+        await deleteOrgTenant(unusedTenantId);
+      } catch (cleanupError) {
+        console.error(
+          `Onboarding: tenant ${unusedTenantId} is unused and could not be deleted:`,
+          cleanupError,
+        );
+      }
+    }
 
     if (error instanceof Error && error.message.includes("Unique constraint")) {
       return {
