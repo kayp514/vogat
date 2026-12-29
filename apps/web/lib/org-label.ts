@@ -39,6 +39,28 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
 /** Lowercase `a-z0-9` and `-`, 3 to 63 characters, no `-` at either end. */
 const LABEL_PATTERN = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 
+const MIN_NAME_LENGTH = 2;
+/** `pbx_domains.description` holds 128 characters and starts with a short prefix. */
+export const MAX_NAME_LENGTH = 100;
+
+/** Why an organization's name is refused, or `null`. Used by the form and by the server. */
+export function nameProblem(name: unknown): string | null {
+  const length = typeof name === "string" ? name.trim().length : 0;
+  return length < MIN_NAME_LENGTH || length > MAX_NAME_LENGTH
+    ? `Enter a name with ${MIN_NAME_LENGTH} to ${MAX_NAME_LENGTH} characters.`
+    : null;
+}
+
+/** The label made from an organization's name. It can still have a `labelProblem`. */
+export function labelFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, 63)
+    .replace(/-+$/, "");
+}
+
 /** Why a label cannot be used for a new organization, or `null` if it can. */
 export function labelProblem(label: string): string | null {
   if (!LABEL_PATTERN.test(label)) {

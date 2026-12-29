@@ -20,12 +20,7 @@ export default async function OnboardingPage() {
     redirect(`${orgOrigin(portalName, port)}/admin`);
   }
 
-  const currentUser = {
-    uid: userId,
-    email: sessionClaims?.email || "",
-    displayName: sessionClaims?.name || null,
-    tenantId: sessionClaims?.tenantId || null,
-  };
+  const currentUser = { email: sessionClaims?.email || "" };
 
   return <Onboarding currentUser={currentUser} />;
 }
