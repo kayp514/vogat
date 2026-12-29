@@ -123,6 +123,18 @@ describe("completeOnboarding", () => {
     expect(tenants.createTenant).not.toHaveBeenCalled();
   });
 
+  it("refuses an account whose email is not confirmed", async () => {
+    pool.getUser.mockResolvedValue({
+      uid: "ann",
+      email: "ann@acme.example",
+      emailVerified: false,
+      providerData: [],
+    });
+    expect(await completeOnboarding(input)).toMatchObject({ success: false, error: { code: 403 } });
+    expect(tenants.createTenant).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
   it("moves the account in the safe order", async () => {
     await completeOnboarding(input);
     expect(tenant.importUsers).toHaveBeenCalledWith([

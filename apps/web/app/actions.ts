@@ -193,6 +193,17 @@ export async function completeOnboarding(
         },
       };
     }
+    // Read from Firebase, not from the session, which can be older (VGT-172).
+    if (!user.emailVerified) {
+      return {
+        success: false,
+        error: {
+          message:
+            "Your email address is not confirmed. Sign up again with the same address to get a code.",
+          code: 403,
+        },
+      };
+    }
     const { email } = user;
 
     const tenantId = await createOrgTenant(label);

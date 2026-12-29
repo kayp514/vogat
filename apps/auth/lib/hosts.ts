@@ -9,6 +9,12 @@ const AUTH_PORT = process.env.NEXT_PUBLIC_AUTH_PORT || "";
 export const AUTH_ORIGIN = `https://auth.${ROOT_DOMAIN}${AUTH_PORT ? `:${AUTH_PORT}` : ""}`;
 
 /**
+ * Where a new user creates their organization. It is on the bare root domain, in
+ * the customer app, which runs on port 3000 in development.
+ */
+export const ONBOARDING_URL = `https://${ROOT_DOMAIN}${AUTH_PORT ? ":3000" : ""}/onboarding`;
+
+/**
  * `apiUrl` for TernSecureProvider. The SDK uses a localhost value as is, but adds
  * `https://` to any other one, so production needs the bare host (VGT-155).
  */
