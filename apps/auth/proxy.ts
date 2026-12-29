@@ -3,7 +3,8 @@ import { authCookies } from '@/lib/auth';
 
 const publicPaths = createRouteMatcher([
     "/sign-in",
-    "/sign-up",
+    // Also the code screen, /sign-up/verify-email-code.
+    "/sign-up(.*)",
     "/unauthorized",
     "/api/auth/(.*)",
     "/__/auth/(.*)",
